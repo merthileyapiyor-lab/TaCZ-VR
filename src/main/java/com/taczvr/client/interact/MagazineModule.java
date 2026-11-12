@@ -30,7 +30,7 @@ public final class MagazineModule implements GripModule {
     private static final double MAGAZINE_REACH = 0.08;
     private static final double RACK_PULL = 0.05;
 
-    private enum Action { PULL, GRAB, RACK }
+    private enum Action { PULL, GRAB, RACK, ROUNDS }
 
     @Nullable
     private Action action;
@@ -71,7 +71,23 @@ public final class MagazineModule implements GripModule {
         ItemStack gun = player.getMainHandItem();
         GunPoseSolver.Pose pose = VrGunController.lastPose();
         VrPose vrPose = VrGunController.lastVrPose();
-        if (pose == null || vrPose == null || !MagazineHandler.appliesTo(gun) || pose.twoHanded) {
+        if (pose == null || vrPose == null || pose.twoHanded) {
+            return false;
+        }
+        // loose rounds from the belt, for any gun with its magazine in
+        if (!MagazineHandler.isHoldingRounds() && player.getOffhandItem().isEmpty() && MagazineHandler.takesRounds(gun)
+                && MagazineHandler.isAtBelt(vrPose, handPosition, VrClient.localWorldScale()) && hasAmmo(player, gun)) {
+            this.action = Action.ROUNDS;
+            return true;
+        }
+        if (MagazineHandler.needsRack() && !MagazineHandler.isMagazineOut()) {
+            Vector3d handle = MagazineHandler.chargingHandle(pose);
+            if (handle.distance(handPosition.x, handPosition.y, handPosition.z) < HANDLE_REACH * pose.scale / 0.3) {
+                this.action = Action.RACK;
+                return true;
+            }
+        }
+        if (!MagazineHandler.appliesTo(gun)) {
             return false;
         }
         if (!MagazineHandler.isMagazineOut() && player.getOffhandItem().isEmpty() && pose.magazine != null
@@ -83,13 +99,6 @@ public final class MagazineModule implements GripModule {
                 && MagazineHandler.isAtBelt(vrPose, handPosition, VrClient.localWorldScale()) && hasAmmo(player, gun)) {
             this.action = Action.GRAB;
             return true;
-        }
-        if (MagazineHandler.needsRack() && !MagazineHandler.isMagazineOut()) {
-            Vector3d handle = MagazineHandler.chargingHandle(pose);
-            if (handle.distance(handPosition.x, handPosition.y, handPosition.z) < HANDLE_REACH * pose.scale / 0.3) {
-                this.action = Action.RACK;
-                return true;
-            }
         }
         return false;
     }
@@ -110,6 +119,10 @@ public final class MagazineModule implements GripModule {
             MagazineHandler.grab(player);
             return true;
         }
+        if (this.action == Action.ROUNDS) {
+            MagazineHandler.grabRounds(player);
+            return true;
+        }
         if (this.action == Action.RACK) {
             this.rackStart = offHandPos();
             return this.rackStart != null;
@@ -122,6 +135,10 @@ public final class MagazineModule implements GripModule {
         if (this.action == Action.GRAB) {
             // stays held until it's seated in the gun or grip is let go
             return MagazineHandler.isHoldingMagazine();
+        }
+        if (this.action == Action.ROUNDS) {
+            // held until the gun is full or grip is let go
+            return MagazineHandler.isHoldingRounds();
         }
         if (this.action == Action.RACK && this.rackStart != null) {
             Vec3 now = offHandPos();
@@ -148,6 +165,8 @@ public final class MagazineModule implements GripModule {
         if (this.action == Action.GRAB) {
             // let go before it reached the gun: the magazine goes back to the pouch
             MagazineHandler.letGo();
+        } else if (this.action == Action.ROUNDS) {
+            MagazineHandler.letGoRounds();
         } else if (this.action == Action.RACK && this.pulled && player != null) {
             MagazineHandler.rack(player);
         }

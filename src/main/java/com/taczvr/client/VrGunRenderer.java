@@ -263,6 +263,12 @@ public final class VrGunRenderer {
                 MagazineHandler.drawMagazine(mc, pose, poseStack, cam, off.getPos(), off.getRotation(), pose.scale);
             }
         }
+        if (MagazineHandler.isHoldingRounds()) {
+            VrPart off = vrPose.getOffHand();
+            if (off != null) {
+                MagazineHandler.drawRounds(mc, stack, poseStack, cam, off.getPos(), off.getRotation());
+            }
+        }
         MagazineHandler.drawDropped(mc, pose, poseStack, cam);
         Vector3d hover = AttachmentModule.hoverPoint();
         if (hover != null) {

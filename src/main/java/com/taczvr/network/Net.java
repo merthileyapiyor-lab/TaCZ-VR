@@ -9,7 +9,7 @@ import net.minecraftforge.network.simple.SimpleChannel;
 import java.util.Optional;
 
 public final class Net {
-    private static final String PROTOCOL = "12";
+    private static final String PROTOCOL = "13";
 
     // acceptMissingOr lets vanilla/unmodded peers join, the aim fix then simply falls back to the Vivecraft pose
     public static final SimpleChannel CHANNEL = NetworkRegistry.ChannelBuilder

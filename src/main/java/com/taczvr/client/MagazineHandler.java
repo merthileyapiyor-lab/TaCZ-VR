@@ -44,12 +44,17 @@ import java.util.List;
  */
 public final class MagazineHandler {
     private static final double INSERT_REACH = 0.07;
+    private static final double ROUNDS_REACH = 0.09;
     private static final long DROP_MILLIS = 1500;
     private static final String[] CHARGING_HANDLE_BONES = {"charging_handle", "bolt_handle", "slide", "bolt"};
 
     private static boolean magazineOut = false;
     private static boolean holdingMagazine = false;
     private static boolean needsRack = false;
+    // loose rounds in the off-hand, and whether the hand has left the gun since the last handful went in
+    private static boolean holdingRounds = false;
+    private static boolean roundsTouching = false;
+    public static int roundsLoaded = 0;
     @Nullable
     private static String trackedGun = null;
     // what other players were last told, see syncState
@@ -82,6 +87,70 @@ public final class MagazineHandler {
         return needsRack;
     }
 
+    public static boolean isHoldingRounds() {
+        return holdingRounds;
+    }
+
+    /**
+     * True if the gun takes loose rounds by hand right now: the option is on, the gun holds its own ammo and isn't full.
+     */
+    public static boolean takesRounds(ItemStack gun) {
+        GunData data = VrMagazinePacket.roundsGunData(gun);
+        return TaczVRConfig.CLIENT.handRounds.get() && data != null && serverHasMod() && !magazineOut
+                && gun.getItem() instanceof AbstractGunItem g
+                && g.getCurrentAmmoCount(gun) < com.tacz.guns.util.AttachmentDataUtils.getAmmoCountWithAttachment(gun, data);
+    }
+
+    public static void grabRounds(LocalPlayer player) {
+        holdingRounds = true;
+        roundsTouching = false;
+        player.playSound(SoundEvents.ARMOR_EQUIP_CHAIN, 0.5F, 1.6F);
+    }
+
+    public static void letGoRounds() {
+        holdingRounds = false;
+    }
+
+    /**
+     * Where loose rounds go in: the magazine if the model has one, otherwise the top of the receiver.
+     */
+    public static Vector3d loadingPoint(GunPoseSolver.Pose pose) {
+        return pose.magazine != null ? pose.magazine : chargingHandle(pose);
+    }
+
+    private static void tickRounds(LocalPlayer player, ItemStack gun, VrPose vrPose, GunPoseSolver.Pose pose) {
+        VrPart off = vrPose.getOffHand();
+        if (off == null) {
+            return;
+        }
+        Vec3 hand = off.getPos();
+        double distance = loadingPoint(pose).distance(hand.x, hand.y, hand.z);
+        double reach = ROUNDS_REACH * pose.scale / 0.3;
+        if (distance > reach * 1.6) {
+            roundsTouching = false;
+        } else if (distance < reach && !roundsTouching) {
+            roundsTouching = true;
+            if (!takesRounds(gun)) {
+                // full: the rounds go back to the pouch, a faint buzz says so
+                holdingRounds = false;
+                if (TaczVRConfig.CLIENT.haptics.get()) {
+                    VrClient.haptic(VrHand.OFF_HAND, 0.02F, 0.4F);
+                }
+                return;
+            }
+            Net.CHANNEL.sendToServer(new VrMagazinePacket(VrMagazinePacket.Action.ROUNDS));
+            roundsLoaded++;
+            GunData data = VrMagazinePacket.roundsGunData(gun);
+            needsRack = data != null && data.getBolt() == Bolt.CLOSED_BOLT && gun.getItem() instanceof AbstractGunItem g
+                    && !g.hasBulletInBarrel(gun);
+            player.playSound(SoundEvents.ARMOR_EQUIP_IRON, 0.6F, 1.9F);
+            if (TaczVRConfig.CLIENT.haptics.get()) {
+                VrClient.haptic(VrHand.OFF_HAND, 0.04F, 0.8F);
+                VrClient.haptic(VrHand.MAIN_HAND, 0.03F, 0.4F);
+            }
+        }
+    }
+
     /**
      * TACZ's own reload (A button) puts a full magazine in, whatever state the manual reload was in.
      */
@@ -92,6 +161,7 @@ public final class MagazineHandler {
     }
 
     static void reset() {
+        holdingRounds = false;
         magazineOut = false;
         holdingMagazine = false;
         needsRack = false;
@@ -124,6 +194,7 @@ public final class MagazineHandler {
         IGun iGun = IGun.getIGunOrNull(gun);
         String key = player.getInventory().selected + ":" + (iGun == null ? "" : iGun.getGunId(gun));
         if (!key.equals(trackedGun)) {
+            holdingRounds = false;
             magazineOut = false;
             holdingMagazine = false;
             needsRack = false;
@@ -172,6 +243,9 @@ public final class MagazineHandler {
      */
     static void tick(LocalPlayer player, ItemStack gun, VrPose vrPose, GunPoseSolver.Pose pose) {
         track(player, gun);
+        if (holdingRounds) {
+            tickRounds(player, gun, vrPose, pose);
+        }
         if (!holdingMagazine) {
             return;
         }
@@ -244,6 +318,27 @@ public final class MagazineHandler {
     }
 
     // --- rendering ---
+
+    /**
+     * The gun's ammo item in the off-hand, while loose rounds are held.
+     */
+    static void drawRounds(Minecraft mc, ItemStack gun, PoseStack poseStack, Vec3 cam, Vec3 at, Quaternionfc rotation) {
+        GunData data = VrMagazinePacket.roundsGunData(gun);
+        if (data == null || mc.level == null) {
+            return;
+        }
+        ItemStack ammo = com.tacz.guns.api.item.builder.AmmoItemBuilder.create().setId(data.getAmmoId()).build();
+        int light = LevelRenderer.getLightColor(mc.level, BlockPos.containing(at.x, at.y, at.z));
+        MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
+        poseStack.pushPose();
+        poseStack.translate(at.x - cam.x, at.y - cam.y, at.z - cam.z);
+        poseStack.mulPose(new Quaternionf(rotation));
+        poseStack.scale(0.35F, 0.35F, 0.35F);
+        mc.getItemRenderer().renderStatic(ammo, ItemDisplayContext.GROUND, light, OverlayTexture.NO_OVERLAY, poseStack, buffers,
+                mc.level, 0);
+        buffers.endBatch();
+        poseStack.popPose();
+    }
 
     @Nullable
     static BedrockPart magazinePart(BedrockGunModel model) {

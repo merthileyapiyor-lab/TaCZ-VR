@@ -44,6 +44,7 @@ On a server the mod goes **on the server too**, because bullet direction, magazi
 - **Hit feedback:** your arm buzzes on a hit, stronger on headshots, long on kills (`hitFeedback`).
 - **VR comfort:** no camera-turning recoil and no walking sway. The gun kicks up and buzzes instead. No HUD crosshair.
 - **Which part fits which gun:** in VR, a small label above your hand shows whether the part you're holding fits the gun in your hand, and which guns in your inventory it fits (`attachmentHints`).
+- **Rounds by hand, for every gun:** with the magazine in, take rounds from your belt with the off-hand (hold grip) and touch the gun with them: each touch loads a handful, one round at a time for revolvers, shotguns and other small guns. Works on guns with no magazine to pull too. The reload button still works; `handRounds = false` turns it off.
 - **Gun on your back:** with no gun in your gun hand, reach over your shoulder with it and press grip: the gun you held last comes into your hand with a buzz, selected in the hotbar or swapped in from the rest of the inventory. The gun hand is your main hand (the left one when left-handed). Vivecraft's backpack switch for that hand waits meanwhile; `backDraw = false` turns it off.
 - **Dual pistols:** a gun in each hand; the left one fires with the left trigger and **A** reloads both (`dualWield`).
 - **Left-handed players:** with Main Hand: Left, the flat-screen first-person gun is mirrored, others see the gun in your left hand, and in VR the arms swap (`leftHandedGuns`).
@@ -106,6 +107,8 @@ The World War 2 pack's zip (1.0.4) has three files with broken names that TaCZ c
 | `/taczvr grip 0 -0.01 0.03` | Where the grip sits relative to the controller, in metres |
 | `/taczvr pitch 10` | Tilts the barrel up or down, in degrees |
 | `/taczvr aimline` | Draws the bullet path as a red line |
+| `/taczvr config` | Lists every client setting. `/taczvr config <setting>` shows one and what it does, `/taczvr config <setting> <value>` changes it (on/off, a number, or a comma separated list) |
+| `/taczvr server` | The same for the server's settings: everyone can look, only ops can change them |
 | `/taczvr hands` | Which hands show while holding a gun: on the gun (default), Vivecraft's own hands, or none (for player bodies or packs with their own arms, no third arm). With Vivecraft's "Show Player Hands" off, no hand is drawn on the gun either |
 | `/taczvr reset` | Back to defaults |
 
