@@ -46,6 +46,7 @@ public class TaczVR {
         MinecraftForge.EVENT_BUS.register(NightVisionItem.class);
         MinecraftForge.EVENT_BUS.register(RadioState.class);
         MinecraftForge.EVENT_BUS.register(com.taczvr.content.GrappleEntity.class);
+        MinecraftForge.EVENT_BUS.addListener(ConfigCommands::registerServer);
 
         if (FMLEnvironment.dist == Dist.CLIENT) {
             ClientSetup.init();

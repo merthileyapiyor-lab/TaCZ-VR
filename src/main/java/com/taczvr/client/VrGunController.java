@@ -107,7 +107,8 @@ public final class VrGunController {
             AttachmentModule.tickAutoMount(player, gun, vrPose);
         }
         boolean manualMagazine = MagazineHandler.appliesTo(stack);
-        if (manualMagazine) {
+        // loose rounds in the hand go into any gun, and touching the magazine with them isn't a tap reload
+        if (manualMagazine || MagazineHandler.isHoldingRounds()) {
             MagazineHandler.tick(player, stack, vrPose, gun);
         } else {
             updateReload(player, operator, iGun, stack, vrPose, gun);

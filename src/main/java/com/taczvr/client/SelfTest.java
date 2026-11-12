@@ -442,6 +442,12 @@ public final class SelfTest {
             finish();
             return;
         }
+        if ("rounds".equals(System.getProperty("taczvr.selftest.only"))) {
+            handRounds();
+            configCommands();
+            finish();
+            return;
+        }
         if ("hint".equals(System.getProperty("taczvr.selftest.only"))) {
             attachmentHint();
             finish();
@@ -470,6 +476,8 @@ public final class SelfTest {
         twoHandedTrigger();
         meleeThrust();
         manualMagazine();
+        handRounds();
+        configCommands();
         attachmentsAndScope();
         handoff();
         assist();
@@ -3708,6 +3716,75 @@ public final class SelfTest {
         }, () -> serverGun().toString());
         run(mc -> restPose());
         sleep(5);
+    }
+
+    /**
+     * Loose rounds: with the magazine in, grip at the belt takes rounds, and every touch of the gun loads a handful.
+     */
+    private static void handRounds() {
+        int handful = com.taczvr.network.VrMagazinePacket.handful(30);
+        run(mc -> server(sp -> setGun(sp, 10, true)));
+        await("rounds: gun at 10", 40, mc -> clientAmmo(mc) == 10, () -> "");
+        run(mc -> {
+            restPose();
+            setOff(beltPos());
+        });
+        sleep(2);
+        run(mc -> {
+            boolean active = MAGAZINE.isActive(mc.player, InteractionHand.OFF_HAND, rigOff);
+            check("rounds: grip at the belt takes rounds with the magazine in", active && MAGAZINE.onPress(mc.player, InteractionHand.OFF_HAND)
+                    && MagazineHandler.isHoldingRounds(), "active " + active);
+            setOff(MagazineHandler.loadingPoint(VrGunController.lastPose()));
+        });
+        await("rounds: a handful goes in at the gun", 20, mc -> serverGun().ammo == 10 + handful, () -> serverGun().toString());
+        sleep(5);
+        run(mc -> {
+            check("rounds: one handful per touch", serverGun().ammo == 10 + handful, serverGun().toString());
+            check("rounds: still in the hand", MAGAZINE.onHoldTick(mc.player, InteractionHand.OFF_HAND), "");
+            setOff(idleOff());
+        });
+        sleep(3);
+        run(mc -> setOff(MagazineHandler.loadingPoint(VrGunController.lastPose())));
+        await("rounds: the next touch loads the next handful", 20, mc -> serverGun().ammo == 10 + 2 * handful, () -> serverGun().toString());
+        run(mc -> {
+            MAGAZINE.onRelease(mc.player, InteractionHand.OFF_HAND);
+            check("rounds: letting go of grip puts them away", !MagazineHandler.isHoldingRounds(), "");
+            server(sp -> setGun(sp, 30, true));
+        });
+        await("rounds: gun full", 40, mc -> clientAmmo(mc) == 30, () -> "");
+        run(mc -> setOff(beltPos()));
+        sleep(2);
+        run(mc -> {
+            check("rounds: none for a full gun", !MAGAZINE.isActive(mc.player, InteractionHand.OFF_HAND, rigOff), "");
+            restPose();
+        });
+        sleep(5);
+    }
+
+    /**
+     * /taczvr config changes your own settings, /taczvr server the server's.
+     */
+    private static void configCommands() {
+        run(mc -> Cmd.send(mc.player, "taczvr config handRounds off"));
+        await("commands: /taczvr config turns a client setting off", 20, mc -> !TaczVRConfig.CLIENT.handRounds.get(), () -> "");
+        run(mc -> Cmd.send(mc.player, "taczvr config handRounds on"));
+        await("commands: and on again", 20, mc -> TaczVRConfig.CLIENT.handRounds.get(), () -> "");
+        run(mc -> Cmd.send(mc.player, "taczvr config gunScale banana"));
+        run(mc -> Cmd.send(mc.player, "taczvr config gunScale 99"));
+        sleep(5);
+        run(mc -> check("commands: a value that doesn't fit is refused", Math.abs(TaczVRConfig.CLIENT.gunScale.get() - TaczVRConfig.CLIENT.gunScale.getDefault()) < 1.0, "" + TaczVRConfig.CLIENT.gunScale.get()));
+        run(mc -> Cmd.send(mc.player, "taczvr server muzzleLight off"));
+        await("commands: /taczvr server reaches the server, an op changes its setting", 20, mc -> !TaczVRConfig.COMMON.muzzleLight.get(), () -> "");
+        run(mc -> Cmd.send(mc.player, "taczvr server muzzleLight on"));
+        await("commands: and back", 20, mc -> TaczVRConfig.COMMON.muzzleLight.get(), () -> "");
+        run(mc -> {
+            // not an op: looking is fine, changing isn't
+            var plain = mc.getSingleplayerServer().createCommandSourceStack().withPermission(0).withSuppressedOutput();
+            int listed = mc.getSingleplayerServer().submit(() -> mc.getSingleplayerServer().getCommands().performPrefixedCommand(plain, "taczvr server")).join();
+            mc.getSingleplayerServer().submit(() -> mc.getSingleplayerServer().getCommands().performPrefixedCommand(plain, "taczvr server muzzleLight off")).join();
+            check("commands: anyone can list the server's settings", listed > 5, "" + listed);
+            check("commands: only ops change them", TaczVRConfig.COMMON.muzzleLight.get(), "");
+        });
     }
 
     private static void pullGrabInsert(String label) {

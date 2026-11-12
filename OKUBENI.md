@@ -34,6 +34,7 @@ Sol elinde dürbün, mermi ya da elle tuttuğun bir şarjör varken silah "iki e
 - **Kol omuza bağlı:** Başkalarının gözünde VR oyuncusunun kolu omuzdan uzanır, yumruğu kabzayı tutar (dirsekli ve dirseksiz Vivecraft modellerinde). Silah havada süzülmez, kol da silahı yutmaz. Bu görüntü izleyenin bilgisayarında çizildiği için arkadaşlarında da aynı sürüm olmalı.
 - **Diğer oyuncular:** VR oyuncularının silahı elinde 3D, nişan aldığı yöne dönük görünür. Ateş edince ağız alevi ve sürgü animasyonu, reload'da TACZ reload animasyonu oynar; elle şarjör değiştirirken şarjörün çıktığını ve elindeki yeni şarjörü görürler.
 - **Vuruş hissi:** Mermin bir şeye isabet edince kolun titrer ve vuruş sesi gelir; kafaya isabette daha güçlü, öldürünce uzun bir titreşim. Kapatmak için `hitFeedback = false`.
+- **Elle mermi doldurma, her silahta:** Şarjör takılıyken boş elinle belinden mermi al (grip'i basılı tut) ve silaha dokundur: her dokunuşta bir avuç mermi dolar; altıpatlar, pompalı gibi küçük silahlarda tek tek. Şarjörü çıkmayan silahlarda da çalışır. Reload tuşu yine çalışır; kapatmak için `handRounds = false`.
 - **Sırttan silah çekme:** Silah elinde silah yokken o eli omzunun arkasına götür ve grip'e bas: en son tuttuğun silah titreşimle eline gelir. Hotbar'daysa o seçilir, envanterin içindeyse elindekiyle yer değiştirir. Silah eli ana elindir, solaksan sol el. Bu sırada Vivecraft'ın o eldeki sırt çantası geçişi devreye girmez. Kapatmak için `backDraw = false`.
 - **VR konforu:** TACZ'ın kamerayı döndüren geri tepmesi ve yürürken silahı sallaması kapalı; silah yukarı teper ve titreşim verir. HUD nişangahı gizli, silahla savurunca blok kırma kapalı.
 
@@ -129,7 +130,7 @@ LesRaisins Tactical Equipments (TACZ eklentisi) yüklüyse, onun bıçakları, s
 
 `mods` klasörüne şunlar:
 
-1. `taczvr-1.19.2-1.4.12.jar` (bu mod; eski sürümü sil, iki sürüm aynı anda durmasın)
+1. `taczvr-1.19.2-1.4.13.jar` (bu mod; eski sürümü sil, iki sürüm aynı anda durmasın)
 2. TACZ `tacz-1.19.2-1.1.4-hotfix` (1.19.2 için en yenisi)
 3. **Vivecraft 1.19.2 Forge** — `vivecraft-1.19.2-1.3.15-forge.jar`
 4. **Simple Voice Chat** — `voicechat-forge-1.19.2-2.6.17.jar` (telsiz için; olmasa da mod çalışır)
@@ -161,6 +162,8 @@ World War 2 paketinin zip'inde (1.0.4) bozuk isimli üç dosya var, TACZ açamı
 | `/taczvr grip 0 -0.01 0.03` | Kabzanın kontrolcüye göre yeri, metre (X sağ, Y yukarı, Z geri) |
 | `/taczvr pitch 10` | Namluyu yukarı/aşağı eğer, derece |
 | `/taczvr aimline` | Merminin gideceği yolu kırmızı çizgiyle gösterir |
+| `/taczvr config` | Bütün istemci ayarlarını listeler. `/taczvr config <ayar>` birini ve ne işe yaradığını gösterir, `/taczvr config <ayar> <değer>` değiştirir (on/off, sayı ya da virgülle ayrılmış liste) |
+| `/taczvr server` | Aynısı sunucu ayarları için: herkes bakabilir, sadece op'lar değiştirebilir |
 | `/taczvr hands` | Silah tutarken eller: silahın üstünde (varsayılan) → Vivecraft'ın kendi elleri → hiç el yok (kendi kolları olan vücut modeli ya da paket kullananlar için, "3 kol" olmasın). Vivecraft'ta "Show Player Hands" kapalıysa silahta da el çizilmez |
 | `/taczvr reset` | Varsayılanlara döner |
 

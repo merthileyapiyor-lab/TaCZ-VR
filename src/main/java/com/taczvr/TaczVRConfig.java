@@ -45,6 +45,7 @@ public final class TaczVRConfig {
 
         public final ForgeConfigSpec.BooleanValue buttonReload;
         public final ForgeConfigSpec.BooleanValue manualMagazine;
+        public final ForgeConfigSpec.BooleanValue handRounds;
         public final ForgeConfigSpec.BooleanValue meleeThrust;
         public final ForgeConfigSpec.DoubleValue meleeThrustSpeed;
         public final ForgeConfigSpec.BooleanValue handoff;
@@ -124,6 +125,10 @@ public final class TaczVRConfig {
                             "grab a new one from your belt with the off-hand (grip), push it into the magazine well,",
                             "then pull back the charging handle / slide if the chamber is empty. Off = TACZ's normal reload.")
                     .define("manualMagazine", true);
+            handRounds = b.comment("Load any gun by hand, a handful of rounds at a time: with the magazine in, grab rounds from your belt",
+                            "with the off-hand (hold grip) and touch the gun with them, once per handful. One round each for",
+                            "revolvers, shotguns and other small guns. The reload button still works.")
+                    .define("handRounds", true);
             meleeThrust = b.comment("Jab the gun forward to hit with the stock or bayonet (TACZ melee).")
                     .define("meleeThrust", true);
             meleeThrustSpeed = b.comment("How fast (m/s) the gun has to move forward to count as a jab.")

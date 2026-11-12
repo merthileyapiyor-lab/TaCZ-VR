@@ -25,7 +25,7 @@ import java.util.function.Supplier;
  * Ammo is taken from and given back to the inventory the same way TACZ's own reload does.
  */
 public record VrMagazinePacket(Action action) {
-    public enum Action { EJECT, INSERT, CHAMBER }
+    public enum Action { EJECT, INSERT, CHAMBER, ROUNDS }
 
     public static void encode(VrMagazinePacket msg, FriendlyByteBuf buf) {
         buf.writeEnum(msg.action);
@@ -51,6 +51,27 @@ public record VrMagazinePacket(Action action) {
         return data;
     }
 
+    /**
+     * Guns that take loose rounds by hand: everything that holds its ammo itself (not fuel or inventory fed).
+     */
+    @Nullable
+    public static GunData roundsGunData(ItemStack gun) {
+        IGun iGun = IGun.getIGunOrNull(gun);
+        if (iGun == null || TaczCompat.useInventoryAmmo(iGun, gun)) {
+            return null;
+        }
+        GunData data = TimelessAPI.getCommonGunIndex(iGun.getGunId(gun)).map(CommonGunIndex::getGunData).orElse(null);
+        return data == null || data.getReloadData().getType() == FeedType.FUEL ? null : data;
+    }
+
+    /**
+     * How many rounds one handful is: one for revolvers, shotguns and other small guns, more for big magazines, so
+     * no gun takes more than about eight handfuls.
+     */
+    public static int handful(int capacity) {
+        return Math.max(1, (capacity + 7) / 8);
+    }
+
     public static void handle(VrMagazinePacket msg, Supplier<NetworkEvent.Context> ctxSupplier) {
         NetworkEvent.Context ctx = ctxSupplier.get();
         ctx.enqueueWork(() -> {
@@ -59,7 +80,7 @@ public record VrMagazinePacket(Action action) {
                 return;
             }
             ItemStack gun = player.getMainHandItem();
-            GunData data = magazineGunData(gun);
+            GunData data = msg.action == Action.EJECT ? magazineGunData(gun) : roundsGunData(gun);
             if (!(gun.getItem() instanceof AbstractGunItem gunItem) || data == null) {
                 return;
             }
@@ -78,10 +99,10 @@ public record VrMagazinePacket(Action action) {
                         gunItem.dropAllAmmo(player, gun);
                     }
                 }
-                case INSERT -> {
+                case INSERT, ROUNDS -> {
                     int max = AttachmentDataUtils.getAmmoCountWithAttachment(gun, data);
                     int current = gunItem.getCurrentAmmoCount(gun);
-                    int needed = max - current;
+                    int needed = msg.action == Action.ROUNDS ? Math.min(max - current, handful(max)) : max - current;
                     if (needed <= 0) {
                         return;
                     }

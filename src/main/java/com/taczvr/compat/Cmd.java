@@ -1,6 +1,7 @@
 package com.taczvr.compat;
 
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraftforge.client.ClientCommandHandler;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 
@@ -13,6 +14,10 @@ public final class Cmd {
     }
 
     public static void send(LocalPlayer player, String command) {
+        // commandUnsigned skips Forge's client commands (only the signed path, which chat uses, runs them)
+        if (ClientCommandHandler.runCommand(command)) {
+            return;
+        }
         if (!player.commandUnsigned(command)) {
             player.commandSigned(command, null);
         }

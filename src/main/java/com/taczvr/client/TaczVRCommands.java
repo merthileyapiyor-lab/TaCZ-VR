@@ -3,6 +3,7 @@ package com.taczvr.client;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.DoubleArgumentType;
 import com.mojang.brigadier.context.CommandContext;
+import com.taczvr.ConfigCommands;
 import com.taczvr.TaczVRConfig;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
@@ -15,7 +16,7 @@ import java.util.Locale;
 /**
  * Client commands to tune how the gun sits in the hand without leaving VR:
  * /taczvr scale 0.3, /taczvr grip 0 -0.01 0.03, /taczvr pitch 10, /taczvr aimline, /taczvr hands, /taczvr info,
- * /taczvr reset
+ * /taczvr reset. /taczvr config lists and changes every client setting, /taczvr server the server's ({@link ConfigCommands}).
  */
 public final class TaczVRCommands {
     private TaczVRCommands() {
@@ -77,6 +78,7 @@ public final class TaczVRCommands {
                             reset(cfg.gripPitch);
                             return info(ctx);
                         }))
+                .then(ConfigCommands.node("config", cfg, TaczVRConfig.CLIENT_SPEC, 0))
                 .then(Commands.literal("info")
                         .executes(TaczVRCommands::info))
                 .executes(TaczVRCommands::info));
