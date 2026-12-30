@@ -112,6 +112,9 @@ public final class MagazineModule implements GripModule {
         this.pulled = false;
         this.rackStart = null;
         if (this.action == Action.PULL) {
+            if (MagazineHandler.tilts(player.getMainHandItem())) {
+                return MagazineHandler.startRockingOut();
+            }
             MagazineHandler.eject(player, VrGunController.lastPose());
             return true;
         }
@@ -132,6 +135,10 @@ public final class MagazineModule implements GripModule {
 
     @Override
     public boolean onHoldTick(LocalPlayer player, InteractionHand hand) {
+        if (this.action == Action.PULL) {
+            // an AK's magazine: held until it's rocked out
+            return MagazineHandler.isRocking();
+        }
         if (this.action == Action.GRAB) {
             // stays held until it's seated in the gun or grip is let go
             return MagazineHandler.isHoldingMagazine();
@@ -162,7 +169,10 @@ public final class MagazineModule implements GripModule {
 
     @Override
     public void onRelease(@Nullable LocalPlayer player, InteractionHand hand) {
-        if (this.action == Action.GRAB) {
+        if (this.action == Action.PULL) {
+            // let go before it came out: it stays in
+            MagazineHandler.stopRocking();
+        } else if (this.action == Action.GRAB) {
             // let go before it reached the gun: the magazine goes back to the pouch
             MagazineHandler.letGo();
         } else if (this.action == Action.ROUNDS) {

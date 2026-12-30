@@ -92,5 +92,6 @@
   "taczvr.game.wave.next": "Next one in 5 seconds",
   "taczvr.game.fell.watch": "watching until the end",
   "taczvr.game.over": "Game over!",
-  "taczvr.game.over.wave": "You reached wave %s"
+  "taczvr.game.over.wave": "You reached wave %s",
+  "taczvr.magazine.tilt": "Tilt the magazine forward, then rock it back in"
 }

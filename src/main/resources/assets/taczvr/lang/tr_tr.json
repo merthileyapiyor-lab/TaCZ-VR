@@ -92,5 +92,6 @@
   "taczvr.game.wave.next": "Sıradaki 5 saniye sonra",
   "taczvr.game.fell.watch": "sona kadar izliyor",
   "taczvr.game.over": "Oyun bitti!",
-  "taczvr.game.over.wave": "Ulaştığınız dalga: %s"
+  "taczvr.game.over.wave": "Ulaştığınız dalga: %s",
+  "taczvr.magazine.tilt": "Şarjörün altını öne eğ, sonra geriye yatırarak oturt"
 }

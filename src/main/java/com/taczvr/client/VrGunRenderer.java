@@ -257,7 +257,12 @@ public final class VrGunRenderer {
         if (ScopeView.isViewing() && pass != null && pass.isFirstPerson()) {
             ScopeView.drawEyepiece(poseStack, cam, pose);
         }
-        if (MagazineHandler.isHoldingMagazine()) {
+        if (MagazineHandler.isRocking()) {
+            VrPart off = vrPose.getOffHand();
+            if (off != null) {
+                MagazineHandler.drawRocking(mc, pose, poseStack, cam, off);
+            }
+        } else if (MagazineHandler.isHoldingMagazine()) {
             VrPart off = vrPose.getOffHand();
             if (off != null) {
                 MagazineHandler.drawMagazine(mc, pose, poseStack, cam, off.getPos(), off.getRotation(), pose.scale);
@@ -357,7 +362,7 @@ public final class VrGunRenderer {
                     ? RenderType.entityTranslucent(pose.display.getModelTexture())
                     : RenderType.entityCutout(pose.display.getModelTexture());
             // magazine taken out for a manual reload
-            boolean magazineOut = local ? MagazineHandler.isMagazineOut() : owner != null && RemoteGunEffects.magazineOut(owner);
+            boolean magazineOut = local ? MagazineHandler.isMagazineOut() || MagazineHandler.isRocking() : owner != null && RemoteGunEffects.magazineOut(owner);
             magazine = magazineOut ? MagazineHandler.magazinePart(model) : null;
             if (magazine != null) {
                 magazineVisible = magazine.visible;

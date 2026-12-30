@@ -34,6 +34,8 @@ Sol elinde dürbün, mermi ya da elle tuttuğun bir şarjör varken silah "iki e
 - **Kol omuza bağlı:** Başkalarının gözünde VR oyuncusunun kolu omuzdan uzanır, yumruğu kabzayı tutar (dirsekli ve dirseksiz Vivecraft modellerinde). Silah havada süzülmez, kol da silahı yutmaz. Bu görüntü izleyenin bilgisayarında çizildiği için arkadaşlarında da aynı sürüm olmalı.
 - **Diğer oyuncular:** VR oyuncularının silahı elinde 3D, nişan aldığı yöne dönük görünür. Ateş edince ağız alevi ve sürgü animasyonu, reload'da TACZ reload animasyonu oynar; elle şarjör değiştirirken şarjörün çıktığını ve elindeki yeni şarjörü görürler.
 - **Vuruş hissi:** Mermin bir şeye isabet edince kolun titrer ve vuruş sesi gelir; kafaya isabette daha güçlü, öldürünce uzun bir titreşim. Kapatmak için `hitFeedback = false`.
+- **AK şarjörü eğilerek takılır:** AK ailesinde (`ak47`, `ak74m`, `rpk`, `svd`, silah paketlerindeki AK'lar da) şarjör gerçekteki gibi: alt ucu öne eğik yaklaştır, takılınca geriye yatır, klik. Çıkarmak için şarjörü tut ve öne devir. Hangi silahlar olduğunu `/taczvr config tiltMagazines` gösterir; `none` yazarsan bütün şarjörler düz girer.
+- **Elinde iki bıçak mı var?** Bir oyuncu gövdesi ya da kaynak paketi LesRaisins / DeltaForce eşyalarını zaten elinde çiziyorsa `/taczvr config lrItemsInHand off` bizimkini gizler.
 - **Elle mermi doldurma, her silahta:** Şarjör takılıyken boş elinle belinden mermi al (grip'i basılı tut) ve silaha dokundur: her dokunuşta bir avuç mermi dolar; altıpatlar, pompalı gibi küçük silahlarda tek tek. Şarjörü çıkmayan silahlarda da çalışır. Reload tuşu yine çalışır; kapatmak için `handRounds = false`.
 - **Sırttan silah çekme:** Silah elinde silah yokken o eli omzunun arkasına götür ve grip'e bas: en son tuttuğun silah titreşimle eline gelir. Hotbar'daysa o seçilir, envanterin içindeyse elindekiyle yer değiştirir. Silah eli ana elindir, solaksan sol el. Bu sırada Vivecraft'ın o eldeki sırt çantası geçişi devreye girmez. Kapatmak için `backDraw = false`.
 - **VR konforu:** TACZ'ın kamerayı döndüren geri tepmesi ve yürürken silahı sallaması kapalı; silah yukarı teper ve titreşim verir. HUD nişangahı gizli, silahla savurunca blok kırma kapalı.
@@ -126,7 +128,7 @@ LesRaisins Tactical Equipments (TACZ eklentisi) yüklüyse, onun bıçakları, s
 
 `mods` klasörüne şunlar:
 
-1. `taczvr-1.20.1-1.4.13.jar` (bu mod; eski sürümü sil, iki sürüm aynı anda durmasın)
+1. `taczvr-1.20.1-1.4.14.jar` (bu mod; eski sürümü sil, iki sürüm aynı anda durmasın)
 2. TACZ `tacz-1.20.1-1.1.8-hotfix` veya daha yenisi (1.2.0 da çalışır)
 3. **Vivecraft 1.20.1 Forge** — `vivecraft-1.20.1-1.3.15-forge.jar`
 4. **Simple Voice Chat** — `voicechat-forge-1.20.1-2.6.17.jar` (telsiz için; olmasa da mod çalışır)

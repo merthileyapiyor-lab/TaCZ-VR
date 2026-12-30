@@ -21,6 +21,7 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
@@ -46,6 +47,14 @@ public final class MagazineHandler {
     private static final double INSERT_REACH = 0.07;
     private static final double ROUNDS_REACH = 0.09;
     private static final long DROP_MILLIS = 1500;
+    // magazines that rock in: how far (degrees) the bottom has to be tilted forward to hook in, and how far it's rocked
+    private static final float HOOK_TILT = 15.0F;
+    private static final float HOOK_TILT_MAX = 110.0F;
+    private static final float ROCK = 15.0F;
+    // ticks a magazine held straight has to touch the well before the hint shows
+    private static final int HINT_TICKS = 8;
+
+    private enum Rock { NONE, IN, OUT }
     private static final String[] CHARGING_HANDLE_BONES = {"charging_handle", "bolt_handle", "slide", "bolt"};
 
     private static boolean magazineOut = false;
@@ -55,6 +64,10 @@ public final class MagazineHandler {
     private static boolean holdingRounds = false;
     private static boolean roundsTouching = false;
     public static int roundsLoaded = 0;
+    // an AK magazine hooked in the gun, and the tilt its rocking is measured from
+    private static Rock rock = Rock.NONE;
+    private static float rockFrom = 0.0F;
+    private static int straightTicks = 0;
     @Nullable
     private static String trackedGun = null;
     // what other players were last told, see syncState
@@ -89,6 +102,119 @@ public final class MagazineHandler {
 
     public static boolean isHoldingRounds() {
         return holdingRounds;
+    }
+
+    /**
+     * True if this gun's magazine rocks in and out like an AK's, going by the words in the config.
+     */
+    public static boolean tilts(ItemStack gun) {
+        IGun iGun = IGun.getIGunOrNull(gun);
+        return iGun != null && tilts(iGun.getGunId(gun).getPath(), TaczVRConfig.CLIENT.tiltMagazines.get());
+    }
+
+    static boolean tilts(String gunId, List<? extends String> words) {
+        String[] parts = gunId.split("_");
+        for (String word : words) {
+            String w = word.trim();
+            if (w.isEmpty()) {
+                continue;
+            }
+            if (w.equals(gunId)) {
+                return true;
+            }
+            for (String part : parts) {
+                // the word, then a model number and a letter or two: ak, ak47, ak74m, aks74u
+                if (part.startsWith(w) && part.substring(w.length()).matches("[0-9]*[a-z]{0,2}")) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    /**
+     * True while the off-hand rocks a magazine in or out of the gun.
+     */
+    public static boolean isRocking() {
+        return rock != Rock.NONE;
+    }
+
+    /**
+     * How far (degrees) the bottom of a magazine in the off-hand is tilted towards the muzzle.
+     */
+    private static float tilt(GunPoseSolver.Pose pose, VrPart off) {
+        Vector3f down = new Quaternionf(off.getRotation()).transform(new Vector3f(0.0F, -1.0F, 0.0F));
+        new Quaternionf(pose.rotation).conjugate().transform(down);
+        return (float) Math.toDegrees(Math.atan2(-down.z, -down.y));
+    }
+
+    /**
+     * The off-hand gripped an AK's magazine: it comes out once it's rocked forward.
+     */
+    public static boolean startRockingOut() {
+        GunPoseSolver.Pose pose = VrGunController.lastPose();
+        VrPose vrPose = VrGunController.lastVrPose();
+        VrPart off = vrPose == null ? null : vrPose.getOffHand();
+        if (pose == null || off == null) {
+            return false;
+        }
+        rock = Rock.OUT;
+        rockFrom = tilt(pose, off);
+        return true;
+    }
+
+    public static void stopRocking() {
+        rock = Rock.NONE;
+    }
+
+    private static void tickRockingOut(LocalPlayer player, VrPart off, GunPoseSolver.Pose pose) {
+        Vec3 hand = off.getPos();
+        if (pose.magazine == null || pose.magazine.distance(hand.x, hand.y, hand.z) > 0.2 * pose.scale / 0.3) {
+            // the hand slipped off, it stays in
+            rock = Rock.NONE;
+            return;
+        }
+        float tilt = tilt(pose, off);
+        rockFrom = Math.min(rockFrom, tilt);
+        if (tilt - rockFrom >= ROCK) {
+            eject(player, pose);
+        }
+    }
+
+    /**
+     * An AK's magazine at the well: hooks in while tilted forward, seated once it's rocked back.
+     *
+     * @return true once it's seated
+     */
+    private static boolean rockIn(LocalPlayer player, VrPart off, GunPoseSolver.Pose pose, double distance, double reach) {
+        float tilt = tilt(pose, off);
+        if (rock != Rock.IN) {
+            if (distance >= reach) {
+                straightTicks = 0;
+            } else if (tilt >= HOOK_TILT && tilt <= HOOK_TILT_MAX) {
+                rock = Rock.IN;
+                rockFrom = tilt;
+                straightTicks = 0;
+                player.playSound(SoundEvents.ARMOR_EQUIP_IRON, 0.5F, 1.9F);
+                if (TaczVRConfig.CLIENT.haptics.get()) {
+                    VrClient.haptic(VrHand.OFF_HAND, 0.03F, 0.5F);
+                }
+            } else if (++straightTicks == HINT_TICKS) {
+                player.displayClientMessage(Component.translatable("taczvr.magazine.tilt"), true);
+            }
+            return false;
+        }
+        if (distance > reach * 2.5) {
+            // pulled away again
+            rock = Rock.NONE;
+            return false;
+        }
+        rockFrom = Math.max(rockFrom, tilt);
+        if (rockFrom - tilt < ROCK) {
+            return false;
+        }
+        rock = Rock.NONE;
+        return true;
     }
 
     /**
@@ -155,12 +281,14 @@ public final class MagazineHandler {
      * TACZ's own reload (A button) puts a full magazine in, whatever state the manual reload was in.
      */
     static void cancelManualReload() {
+        rock = Rock.NONE;
         magazineOut = false;
         holdingMagazine = false;
         needsRack = false;
     }
 
     static void reset() {
+        rock = Rock.NONE;
         holdingRounds = false;
         magazineOut = false;
         holdingMagazine = false;
@@ -194,6 +322,7 @@ public final class MagazineHandler {
         IGun iGun = IGun.getIGunOrNull(gun);
         String key = player.getInventory().selected + ":" + (iGun == null ? "" : iGun.getGunId(gun));
         if (!key.equals(trackedGun)) {
+            rock = Rock.NONE;
             holdingRounds = false;
             magazineOut = false;
             holdingMagazine = false;
@@ -206,6 +335,7 @@ public final class MagazineHandler {
      * The off-hand pulled the magazine out of the gun: it drops, the rounds left in it go back to the inventory.
      */
     public static void eject(LocalPlayer player, @Nullable GunPoseSolver.Pose pose) {
+        rock = Rock.NONE;
         if (magazineOut) {
             return;
         }
@@ -235,6 +365,7 @@ public final class MagazineHandler {
     }
 
     public static void letGo() {
+        rock = Rock.NONE;
         holdingMagazine = false;
     }
 
@@ -246,16 +377,21 @@ public final class MagazineHandler {
         if (holdingRounds) {
             tickRounds(player, gun, vrPose, pose);
         }
+        VrPart off = vrPose.getOffHand();
+        if (rock == Rock.OUT && off != null) {
+            tickRockingOut(player, off, pose);
+        }
         if (!holdingMagazine) {
             return;
         }
-        VrPart off = vrPose.getOffHand();
         Vector3d well = GunPoseSolver.boneWorld(pose, GunModelConstant.MAG_NORMAL_NODE);
         if (off == null || well == null) {
             return;
         }
         Vec3 hand = off.getPos();
-        if (well.distance(hand.x, hand.y, hand.z) < INSERT_REACH * pose.scale / 0.3) {
+        double distance = well.distance(hand.x, hand.y, hand.z);
+        double reach = INSERT_REACH * pose.scale / 0.3;
+        if (tilts(gun) ? rockIn(player, off, pose, distance, reach) : distance < reach) {
             Net.CHANNEL.sendToServer(new VrMagazinePacket(VrMagazinePacket.Action.INSERT));
             magazineOut = false;
             holdingMagazine = false;
@@ -378,6 +514,20 @@ public final class MagazineHandler {
         buffers.endBatch(type);
         poseStack.popPose();
         magazine.visible = wasVisible;
+    }
+
+    /**
+     * The magazine while it's rocked in or out: in the gun, tilted as far as the hand still has to go.
+     */
+    static void drawRocking(Minecraft mc, GunPoseSolver.Pose pose, PoseStack poseStack, Vec3 cam, VrPart off) {
+        Vector3d well = GunPoseSolver.boneWorld(pose, GunModelConstant.MAG_NORMAL_NODE);
+        if (well == null) {
+            return;
+        }
+        float turned = tilt(pose, off) - rockFrom;
+        float angle = Math.max(0.0F, Math.min(ROCK, rock == Rock.IN ? turned + ROCK : turned));
+        drawMagazine(mc, pose, poseStack, cam, new Vec3(well.x, well.y, well.z),
+                new Quaternionf(pose.rotation).rotateX((float) Math.toRadians(angle)), pose.scale);
     }
 
     /**
