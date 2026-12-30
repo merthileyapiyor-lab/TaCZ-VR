@@ -9,7 +9,7 @@ import com.taczvr.network.CarryHookPacket;
 import com.taczvr.network.Net;
 import com.taczvr.network.ViewDistancePacket;
 import net.minecraft.world.phys.HitResult;
-import net.minecraftforge.client.event.InputEvent;
+import net.neoforged.neoforge.client.event.InputEvent;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -28,11 +28,11 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.bus.api.SubscribeEvent;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.core.BlockPos;
-import net.minecraftforge.client.event.RenderLevelStageEvent;
+import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
@@ -94,12 +94,9 @@ public final class GrappleClient {
     }
 
     @SubscribeEvent
-    public static void onClientTick(TickEvent.ClientTickEvent event) {
+    public static void onClientTick(ClientTickEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();
         LocalPlayer player = mc.player;
-        if (event.phase != TickEvent.Phase.END) {
-            return;
-        }
         if (player == null || mc.level == null) {
             anchor = null;
             sentViewChunks = -1;
@@ -135,7 +132,7 @@ public final class GrappleClient {
         MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
         poseStack.pushPose();
         poseStack.translate(anchor.x - cam.x, anchor.y - cam.y, anchor.z - cam.z);
-        Vec3 hand = handPosition(mc.player, anchorHand, event.getPartialTick());
+        Vec3 hand = handPosition(mc.player, anchorHand, event.getPartialTick().getGameTimeDeltaPartialTick(false));
         drawHookAndRope(poseStack, buffers, mc.getItemRenderer(), anchor, hand, cam, Vec3.ZERO, true,
                 LevelRenderer.getLightColor(mc.level, BlockPos.containing(anchor)), mc.level, mc.player.getId());
         poseStack.popPose();
@@ -225,10 +222,10 @@ public final class GrappleClient {
                 Vec3 side = rope.cross(camera.subtract(p));
                 side = side.lengthSqr() < 1.0E-8 ? new Vec3(0.02, 0.0, 0.0) : side.normalize().scale(0.02);
                 float shade = i % 2 == 0 ? 0.55F : 0.45F;
-                vc.vertex(matrix, (float) (p.x + side.x), (float) (p.y + side.y), (float) (p.z + side.z))
-                        .color(shade, shade * 0.75F, shade * 0.5F, 1.0F).uv2(light).endVertex();
-                vc.vertex(matrix, (float) (p.x - side.x), (float) (p.y - side.y), (float) (p.z - side.z))
-                        .color(shade, shade * 0.75F, shade * 0.5F, 1.0F).uv2(light).endVertex();
+                vc.addVertex(matrix, (float) (p.x + side.x), (float) (p.y + side.y), (float) (p.z + side.z))
+                        .setColor(shade, shade * 0.75F, shade * 0.5F, 1.0F).setLight(light);
+                vc.addVertex(matrix, (float) (p.x - side.x), (float) (p.y - side.y), (float) (p.z - side.z))
+                        .setColor(shade, shade * 0.75F, shade * 0.5F, 1.0F).setLight(light);
             }
         }
 
@@ -241,8 +238,8 @@ public final class GrappleClient {
                 float t = (float) i / segments;
                 Vec3 p = rope.scale(t).subtract(0.0, Math.sin(t * Math.PI) * sag, 0.0);
                 Vec3 normal = i == 0 ? rope.normalize() : p.subtract(last).normalize();
-                vc.vertex(pose.pose(), (float) p.x, (float) p.y, (float) p.z).color(0.25F, 0.18F, 0.1F, 1.0F)
-                        .normal(pose.normal(), (float) normal.x, (float) normal.y, (float) normal.z).endVertex();
+                vc.addVertex(pose.pose(), (float) p.x, (float) p.y, (float) p.z).setColor(0.25F, 0.18F, 0.1F, 1.0F)
+                        .setNormal(pose, (float) normal.x, (float) normal.y, (float) normal.z);
                 last = p;
             }
         }

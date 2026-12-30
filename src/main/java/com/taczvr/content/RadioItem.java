@@ -1,5 +1,6 @@
 package com.taczvr.content;
 
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
@@ -10,7 +11,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.UseAnim;
 import net.minecraft.world.level.Level;
-import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 
@@ -24,7 +24,7 @@ public class RadioItem extends Item {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> tooltip, TooltipFlag flag) {
+    public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
         tooltip.add(Component.translatableWithFallback("item.taczvr.radio.tip",
                 "Hold use and talk (VR: hold it to your mouth). Everyone with a radio hears you").withStyle(ChatFormatting.GRAY));
         tooltip.add(Component.translatableWithFallback("item.taczvr.radio.needs", "Needs Simple Voice Chat")
@@ -38,7 +38,7 @@ public class RadioItem extends Item {
     }
 
     @Override
-    public int getUseDuration(ItemStack stack) {
+    public int getUseDuration(ItemStack stack, LivingEntity entity) {
         return 72000;
     }
 

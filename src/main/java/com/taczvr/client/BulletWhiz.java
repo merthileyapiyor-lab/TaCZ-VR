@@ -7,8 +7,8 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.bus.api.SubscribeEvent;
 
 import java.util.HashSet;
 import java.util.Set;
@@ -25,10 +25,10 @@ public final class BulletWhiz {
     }
 
     @SubscribeEvent
-    public static void onClientTick(TickEvent.ClientTickEvent event) {
+    public static void onClientTick(ClientTickEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();
         LocalPlayer player = mc.player;
-        if (event.phase != TickEvent.Phase.END || player == null || mc.level == null) {
+        if (player == null || mc.level == null) {
             return;
         }
         Vec3 head = player.getEyePosition();
@@ -46,7 +46,7 @@ public final class BulletWhiz {
                 whizzes++;
                 // quieter the further it passed
                 float volume = (float) (0.9 - closest.distanceTo(head) * 0.35);
-                mc.level.playLocalSound(closest.x, closest.y, closest.z, SoundEvents.TRIDENT_THROW, SoundSource.PLAYERS, volume,
+                mc.level.playLocalSound(closest.x, closest.y, closest.z, SoundEvents.TRIDENT_THROW.value(), SoundSource.PLAYERS, volume,
                         1.8F + mc.level.random.nextFloat() * 0.3F, false);
             }
         }

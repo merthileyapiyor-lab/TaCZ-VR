@@ -1,5 +1,6 @@
 package com.taczvr.server;
 
+import com.taczvr.compat.StackTag;
 import com.taczvr.content.ModContent;
 import com.taczvr.network.Net;
 import com.taczvr.network.ShopStatePacket;
@@ -18,10 +19,10 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.scores.DisplaySlot;
 import net.minecraft.world.scores.Objective;
 import net.minecraft.world.scores.Scoreboard;
 import net.minecraft.world.scores.criteria.ObjectiveCriteria;
-import net.minecraftforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -72,7 +73,7 @@ public final class ZombieShop {
     }
 
     private static Offer gun(String id, int price) {
-        ResourceLocation gunId = new ResourceLocation("tacz", id);
+        ResourceLocation gunId = ResourceLocation.fromNamespaceAndPath("tacz", id);
         return new Offer(id, price, p -> {
             int ammo = TimelessAPI.getCommonGunIndex(gunId).map(CommonGunIndex::getGunData).map(data -> data.getAmmoAmount()).orElse(0);
             return GunItemBuilder.create().setId(gunId).setAmmoCount(ammo).setAmmoInBarrel(true).build();
@@ -113,10 +114,10 @@ public final class ZombieShop {
         if (old != null) {
             scoreboard.removeObjective(old);
         }
-        sidebarBefore = scoreboard.getDisplayObjective(Scoreboard.DISPLAY_SLOT_SIDEBAR);
+        sidebarBefore = scoreboard.getDisplayObjective(DisplaySlot.SIDEBAR);
         Objective objective = scoreboard.addObjective(OBJECTIVE, ObjectiveCriteria.DUMMY,
-                Component.translatableWithFallback("taczvr.shop.points", "Points").withStyle(ChatFormatting.GOLD), ObjectiveCriteria.RenderType.INTEGER);
-        scoreboard.setDisplayObjective(Scoreboard.DISPLAY_SLOT_SIDEBAR, objective);
+                Component.translatableWithFallback("taczvr.shop.points", "Points").withStyle(ChatFormatting.GOLD), ObjectiveCriteria.RenderType.INTEGER, false, null);
+        scoreboard.setDisplayObjective(DisplaySlot.SIDEBAR, objective);
         for (ServerPlayer player : players) {
             add(player, 0);
         }
@@ -128,7 +129,7 @@ public final class ZombieShop {
         Scoreboard scoreboard = player.getScoreboard();
         Objective objective = scoreboard.getObjective(OBJECTIVE);
         if (objective != null) {
-            scoreboard.getOrCreatePlayerScore(player.getScoreboardName(), objective).setScore(now);
+            scoreboard.getOrCreatePlayerScore(player, objective).set(now);
         }
         if (open) {
             sendState(player, true, 0);
@@ -155,9 +156,9 @@ public final class ZombieShop {
     }
 
     private static void sendState(ServerPlayer player, boolean isOpen, int ticks) {
-        if (!(player instanceof net.minecraftforge.common.util.FakePlayer) && player.connection != null
-                && Net.CHANNEL.isRemotePresent(player.connection.connection)) {
-            Net.CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new ShopStatePacket(isOpen, points(player), ticks / 20,
+        if (!(player instanceof net.neoforged.neoforge.common.util.FakePlayer) && player.connection != null
+                && Net.CHANNEL.isRemotePresent(player.connection.getConnection())) {
+            Net.CHANNEL.sendTo(player, new ShopStatePacket(isOpen, points(player), ticks / 20,
                     READY.contains(player.getUUID())));
         }
     }
@@ -194,7 +195,7 @@ public final class ZombieShop {
                     .withStyle(ChatFormatting.RED), true);
             return false;
         }
-        stack.getOrCreateTag().putBoolean(BOUGHT_TAG, true);
+        StackTag.update(stack, tag -> tag.putBoolean(BOUGHT_TAG, true));
         add(player, -offer.price);
         if (!player.getInventory().add(stack)) {
             player.drop(stack, false);
@@ -206,7 +207,7 @@ public final class ZombieShop {
     }
 
     public static boolean isBought(ItemStack stack) {
-        return stack.hasTag() && stack.getTag().getBoolean(BOUGHT_TAG);
+        return StackTag.getBoolean(stack, BOUGHT_TAG);
     }
 
     /**
@@ -228,7 +229,7 @@ public final class ZombieShop {
                         if (type == AttachmentType.NONE) {
                             continue;
                         }
-                        ItemStack attachment = iGun.getAttachment(stack, type);
+                        ItemStack attachment = iGun.getAttachment(player.registryAccess(), stack, type);
                         if (!attachment.isEmpty() && !isBought(attachment)) {
                             returned.add(attachment.copy());
                         }
@@ -261,7 +262,7 @@ public final class ZombieShop {
                 scoreboard.removeObjective(objective);
             }
             if (sidebarBefore != null && scoreboard.getObjective(sidebarBefore.getName()) == sidebarBefore) {
-                scoreboard.setDisplayObjective(Scoreboard.DISPLAY_SLOT_SIDEBAR, sidebarBefore);
+                scoreboard.setDisplayObjective(DisplaySlot.SIDEBAR, sidebarBefore);
             }
         }
         sidebarBefore = null;

@@ -9,7 +9,6 @@ import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.network.NetworkEvent;
 
 import java.util.function.Supplier;
 
@@ -39,7 +38,7 @@ public record DetachAttachmentPacket(AttachmentType type) {
             if (iGun == null || iGun.hasAttachmentLock(gun)) {
                 return;
             }
-            ItemStack attachment = iGun.getAttachment(gun, msg.type);
+            ItemStack attachment = iGun.getAttachment(player.registryAccess(), gun, msg.type);
             if (attachment.isEmpty()) {
                 return;
             }
@@ -53,14 +52,14 @@ public record DetachAttachmentPacket(AttachmentType type) {
             if (!placed) {
                 return;
             }
-            iGun.unloadAttachment(gun, msg.type);
+            iGun.unloadAttachment(player.registryAccess(), gun, msg.type);
             AttachmentPropertyManager.postChangeEvent(player, gun);
             // an extended magazine takes its rounds with it
             if (msg.type == AttachmentType.EXTENDED_MAG) {
                 iGun.dropAllAmmo(player, gun);
             }
             player.inventoryMenu.broadcastChanges();
-            NetworkHandler.sendToClientPlayer(new ServerMessageRefreshRefitScreen(), player);
+            NetworkHandler.sendToClientPlayer(ServerMessageRefreshRefitScreen.INSTANCE, player);
         });
         ctx.setPacketHandled(true);
     }

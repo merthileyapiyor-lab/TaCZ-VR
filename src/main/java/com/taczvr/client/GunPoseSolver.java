@@ -254,7 +254,7 @@ public final class GunPoseSolver {
         poseStack.translate(0.0F, 1.5F, 0.0F);
         poseStack.mulPose(Axis.ZP.rotationDegrees(180.0F));
         poseStack.translate(0.0F, 1.5F, 0.0F);
-        poseStack.mulPoseMatrix(AnimateGeoItemRenderer.getPositioningNodeInverse(viewPath));
+        poseStack.mulPose(AnimateGeoItemRenderer.getPositioningNodeInverse(viewPath));
         poseStack.translate(0.0F, -1.5F, 0.0F);
     }
 

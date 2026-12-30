@@ -2,8 +2,6 @@ package com.taczvr.network;
 
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraftforge.network.NetworkEvent;
-import net.minecraftforge.network.PacketDistributor;
 
 import java.util.function.Supplier;
 
@@ -26,8 +24,7 @@ public record MagazineStatePacket(boolean out, boolean holding) {
         ctx.enqueueWork(() -> {
             ServerPlayer player = ctx.getSender();
             if (player != null) {
-                Net.CHANNEL.send(PacketDistributor.TRACKING_ENTITY.with(() -> player),
-                        new RemoteMagazinePacket(player.getId(), msg.out, msg.holding));
+                Net.CHANNEL.sendTracking(player, new RemoteMagazinePacket(player.getId(), msg.out, msg.holding));
             }
         });
         ctx.setPacketHandled(true);

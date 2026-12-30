@@ -22,7 +22,7 @@ import com.taczvr.vr.VrPose;
  * goggles the spot is the right side of the head.
  */
 public final class NightVisionModule implements GripModule {
-    private static final ResourceLocation ID = new ResourceLocation(TaczVR.MOD_ID, "night_vision");
+    private static final ResourceLocation ID = ResourceLocation.fromNamespaceAndPath(TaczVR.MOD_ID, "night_vision");
     private static final double REACH = 0.22;
     private static final double SIDE = 0.12;
     // smaller, the blood vision spot at the other side of the head is only 0.24 away

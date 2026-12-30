@@ -1,5 +1,5 @@
 modLoader = "javafml"
-loaderVersion = "[47,)"
+loaderVersion = "[1,)"
 license = "MIT"
 
 [[mods]]
@@ -16,33 +16,35 @@ Vivecraft x TACZ compatibility.
 - Automatic reload when the magazine is empty, or tap the magazine with the off-hand.
 - Everyone with this mod sees VR players holding their gun in 3D, pointing where they aim.
 '''
-displayTest = "IGNORE_ALL_VERSION"
+
+[[mixins]]
+config = "taczvr.mixins.json"
 
 [[dependencies.${mod_id}]]
-modId = "forge"
-mandatory = true
-versionRange = "[47,)"
+modId = "neoforge"
+type = "required"
+versionRange = "[21.1.93,)"
 ordering = "NONE"
 side = "BOTH"
 
 [[dependencies.${mod_id}]]
 modId = "minecraft"
-mandatory = true
-versionRange = "[1.20.1,1.20.2)"
+type = "required"
+versionRange = "[1.21.1,1.21.2)"
 ordering = "NONE"
 side = "BOTH"
 
 [[dependencies.${mod_id}]]
 modId = "tacz"
-mandatory = true
-versionRange = "[1.1.8,)"
+type = "required"
+versionRange = "[1.2.0,)"
 ordering = "AFTER"
 side = "BOTH"
 
 # without Vivecraft the guns work flat screen only, the rest of the mod works
 [[dependencies.${mod_id}]]
 modId = "vivecraft"
-mandatory = false
+type = "optional"
 versionRange = "*"
 ordering = "AFTER"
 side = "BOTH"
@@ -50,7 +52,7 @@ side = "BOTH"
 # the radio talks through it, everything else works without
 [[dependencies.${mod_id}]]
 modId = "voicechat"
-mandatory = false
+type = "optional"
 versionRange = "*"
 ordering = "NONE"
 side = "BOTH"

@@ -7,5 +7,5 @@
     "R": {"item": "minecraft:redstone"},
     "G": {"item": "minecraft:green_stained_glass_pane"}
   },
-  "result": {"item": "taczvr:night_vision_goggles"}
+  "result": {"id": "taczvr:night_vision_goggles"}
 }

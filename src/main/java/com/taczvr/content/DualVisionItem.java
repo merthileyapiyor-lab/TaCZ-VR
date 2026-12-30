@@ -1,5 +1,10 @@
 package com.taczvr.content;
 
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.ArmorMaterial;
+import net.minecraft.world.item.component.CustomData;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.world.item.Item;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
@@ -12,8 +17,6 @@ import net.minecraft.world.inventory.ClickAction;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
-import net.minecraft.world.level.Level;
-import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 
@@ -52,8 +55,9 @@ public class DualVisionItem extends NightVisionItem {
             return false;
         }
         ItemStack both = new ItemStack(ModContent.DUAL_VISION_GOGGLES.get());
-        if (nightVision.getTag() != null) {
-            both.setTag(nightVision.getTag().copy());
+        CustomData setting = nightVision.get(DataComponents.CUSTOM_DATA);
+        if (setting != null) {
+            both.set(DataComponents.CUSTOM_DATA, setting);
         }
         both.setDamageValue(Math.max(nightVision.getDamageValue(), bloodVision.getDamageValue()));
         slot.set(both);
@@ -74,7 +78,7 @@ public class DualVisionItem extends NightVisionItem {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> tooltip, TooltipFlag flag) {
+    public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
         tooltip.add((isOn(stack) ? Component.translatableWithFallback("item.taczvr.night_vision_goggles.on", "On")
                 : Component.translatableWithFallback("item.taczvr.night_vision_goggles.off", "Off"))
                 .withStyle(isOn(stack) ? ChatFormatting.GREEN : ChatFormatting.DARK_GRAY));
@@ -84,7 +88,8 @@ public class DualVisionItem extends NightVisionItem {
     }
 
     @Override
-    public String getArmorTexture(ItemStack stack, Entity entity, EquipmentSlot slot, String type) {
-        return "taczvr:textures/models/armor/dual_vision_layer_1.png";
+    public ResourceLocation getArmorTexture(ItemStack stack, Entity entity, EquipmentSlot slot, ArmorMaterial.Layer layer,
+                                            boolean innerModel) {
+        return ResourceLocation.fromNamespaceAndPath("taczvr", "textures/models/armor/dual_vision_layer_1.png");
     }
 }

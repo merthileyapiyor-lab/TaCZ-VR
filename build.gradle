@@ -1,17 +1,17 @@
 plugins {
+    id 'java-library'
     id 'eclipse'
-    id 'net.minecraftforge.gradle' version '[6.0.16,6.2)'
-    id 'org.spongepowered.mixin' version '0.7.+'
+    id 'net.neoforged.moddev' version '2.0.141'
 }
 
 version = mod_version
 group = mod_group
 
 base {
-    archivesName = "${mod_id}-${minecraft_version}"
+    archivesName = "${mod_id}-${minecraft_version}-neoforge"
 }
 
-java.toolchain.languageVersion = JavaLanguageVersion.of(17)
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
 
 // a scripted showcase video recorded from the dev client (runClient -Ptrailer=<out.mp4>, see src/trailer); never in the jar
 sourceSets {
@@ -21,57 +21,58 @@ sourceSets {
     }
 }
 
-minecraft {
-    mappings channel: 'official', version: minecraft_version
-    copyIdeResources = true
+neoForge {
+    version = neoforge_version
+
+    mods {
+        taczvr {
+            sourceSet sourceSets.main
+            if (project.hasProperty('trailer')) {
+                sourceSet sourceSets.trailer
+            }
+        }
+    }
 
     runs {
         client {
+            client()
             // -Prundir=run-gunpacks keeps a separate game folder, for gun packs the normal checks shouldn't see
-            workingDirectory project.file(project.findProperty('rundir') ?: 'run')
-            property 'forge.logging.console.level', 'debug'
-            property 'mixin.env.remapRefMap', 'true'
-            property 'mixin.env.refMapRemappingFile', "${projectDir}/build/createSrgToMcp/output.srg"
+            gameDirectory = project.file(project.findProperty('rundir') ?: 'run')
+            jvmArgument '-Xmx3G'
+            logLevel = org.slf4j.event.Level.DEBUG
             if (project.hasProperty('selftest')) {
-                property 'taczvr.selftest', 'true'
-                property 'taczvr.selftest.exit', 'true'
+                systemProperty 'taczvr.selftest', 'true'
+                systemProperty 'taczvr.selftest.exit', 'true'
                 if (project.hasProperty('testonly')) {
-                    property 'taczvr.selftest.only', project.property('testonly')
+                    systemProperty 'taczvr.selftest.only', project.property('testonly').toString()
                 }
                 // -Ppacks=ccrp,ww2 tests only these gun pack namespaces
                 if (project.hasProperty('packs')) {
-                    property 'taczvr.selftest.packs', project.property('packs')
-                }
-                // -Pupdatelive also asks the real GitHub releases page
-                if (project.hasProperty('updatelive')) {
-                    property 'taczvr.update.live', 'true'
+                    systemProperty 'taczvr.selftest.packs', project.property('packs').toString()
                 }
             }
             if (project.hasProperty('trailer')) {
-                property 'taczvr.trailer', project.property('trailer')
+                systemProperty 'taczvr.trailer', project.property('trailer').toString()
             }
-            mods {
-                taczvr {
-                    source sourceSets.main
-                    if (project.hasProperty('trailer')) {
-                        source sourceSets.trailer
-                    }
-                }
-            }
+        }
+        server {
+            server()
+            gameDirectory = project.file('run-server')
+            jvmArgument '-Xmx2G'
+            programArgument '--nogui'
         }
     }
 }
 
-mixin {
-    add sourceSets.main, 'taczvr.refmap.json'
-    config 'taczvr.mixins.json'
-}
-
 repositories {
-    maven {
-        name = 'Modrinth'
-        url = 'https://api.modrinth.com/maven'
-        content {
+    exclusiveContent {
+        forRepository {
+            maven {
+                name = 'Modrinth'
+                url = 'https://api.modrinth.com/maven'
+            }
+        }
+        filter {
             includeGroup 'maven.modrinth'
         }
     }
@@ -82,16 +83,17 @@ repositories {
 }
 
 // TACZ ships SimpleBedrockModel inside its own jar. Take it out of there, so a fresh checkout builds
-// without putting any jar in by hand. Outside build/ so `clean build` still finds it
+// without putting any jar in by hand. Outside build/ so `clean build` still finds it. Only javac needs it, in the game
+// NeoForge loads the one inside TACZ's jar
 configurations {
     taczJar
 }
 dependencies {
     taczJar "maven.modrinth:timeless-and-classics-zero:${tacz_version}"
 }
-// only once ForgeGradle is done setting up its repositories, it can't change them after one was used
+def bedrockModelJar = file('.gradle/jarjar/simplebedrockmodel-2.6.4-neoforge-mc1.21.1.jar')
 gradle.projectsEvaluated {
-    if (!file('.gradle/jarjar/simplebedrockmodel-2.2.2-forge+mc1.20.1.jar').exists()) {
+    if (!bedrockModelJar.exists()) {
         copy {
             from zipTree(configurations.taczJar.singleFile)
             include 'META-INF/jarjar/simplebedrockmodel-*.jar'
@@ -103,58 +105,35 @@ gradle.projectsEvaluated {
 }
 
 dependencies {
-    minecraft "net.minecraftforge:forge:${forge_version}"
-
-    // -Popenxr builds and runs against the OpenXR Vivecraft build from libs/ instead, to check the mod works with it.
-    // Release jars are always built against the normal one
-    def vivecraftDep = project.hasProperty('openxr') ? 'libs:vivecraft:1.20.1-1.3.15-openxr-forge'
-            : "maven.modrinth:vivecraft:${vivecraft_version}"
-    compileOnly fg.deobf(vivecraftDep)
-    compileOnly fg.deobf("maven.modrinth:timeless-and-classics-zero:${tacz_version}")
-    // only for the dev client (./gradlew runClient), never shipped
-    runtimeOnly fg.deobf(vivecraftDep)
-    runtimeOnly fg.deobf("maven.modrinth:timeless-and-classics-zero:${tacz_version}")
+    // dependencies only, nothing of them ends up in our jar. NeoForge runs on Mojang's names, no remapping needed
+    compileOnly "maven.modrinth:vivecraft:${vivecraft_version}"
+    compileOnly "maven.modrinth:timeless-and-classics-zero:${tacz_version}"
     // TACZ's gun renderer extends classes from this library, javac needs it to resolve the hierarchy
-    compileOnly fg.deobf('libs:simplebedrockmodel:2.2.2-forge+mc1.20.1')
+    compileOnly files(bedrockModelJar)
+    // only for the dev client (./gradlew runClient), never shipped. -Pnovivecraft checks the game without VR mod
+    if (!project.hasProperty('novivecraft')) {
+        runtimeOnly "maven.modrinth:vivecraft:${vivecraft_version}"
+    }
+    runtimeOnly "maven.modrinth:timeless-and-classics-zero:${tacz_version}"
     // the radio talks through Simple Voice Chat when it's installed, the mod works without it
-    compileOnly fg.deobf("maven.modrinth:simple-voice-chat:${voicechat_version}")
+    compileOnly "maven.modrinth:simple-voice-chat:${voicechat_version}"
     // -Pnovoice runs the dev client without it, to check the mod still works
     if (!project.hasProperty('novoice')) {
-        runtimeOnly fg.deobf("maven.modrinth:simple-voice-chat:${voicechat_version}")
+        runtimeOnly "maven.modrinth:simple-voice-chat:${voicechat_version}"
     }
-    // LesRaisins Tactical Equipments, built unchanged from its source, only to test that its items show in VR.
-    // Never shipped: its GPL licence keeps it out of our jar, the VR drawing only looks at item ids.
-    // Only when its jar is in libs/, it's not in the repository
-    if (!project.hasProperty('nolr') && file('libs/lrtactical-1.20.1-0.4.3.jar').exists()) {
-        runtimeOnly fg.deobf('libs:lrtactical-1.20.1:0.4.3')
-        // DeltaForce Melee Pack (xjqshm), knives that are LesRaisins items, asked for in a CurseForge comment.
-        // Data only, never shipped (all rights reserved). Only when its jar is in libs/
-        if (file('libs/deltaforce-melee-pack-0.2.0.jar').exists()) {
-            runtimeOnly fg.deobf('libs:deltaforce-melee-pack:0.2.0')
-        }
+    // LesRaisins Tactical Equipments, only to test that its items show in VR. Never shipped: its GPL licence keeps it
+    // out of our jar, the VR drawing only looks at item ids
+    if (!project.hasProperty('nolr')) {
+        runtimeOnly "maven.modrinth:lr-tactical-1.21.1:${lrtactical_version}"
     }
     // Carry On, only to test the grappling hook while carrying something. Never shipped (LGPL), we only look its
-    // classes up by name. Only when its jar is in libs/, -Pnocarryon runs without it
-    if (!project.hasProperty('nocarryon') && file('libs/carryon-forge-1.20.1-2.1.2.7.jar').exists()) {
-        runtimeOnly fg.deobf('libs:carryon-forge-1.20.1:2.1.2.7')
+    // classes up by name. -Pnocarryon runs without it
+    if (!project.hasProperty('nocarryon')) {
+        runtimeOnly "maven.modrinth:carry-on:${carryon_version}"
     }
-    // -Pev adds EnhancedVisuals (with CreativeCore), to test that its picture stays off in VR. Never shipped (LGPL).
-    // Not by default: its blood and blur would land in the other picture checks
-    if (project.hasProperty('ev') && file('libs/enhancedvisuals-1.20.1-1.8.29.jar').exists()) {
-        runtimeOnly fg.deobf('libs:enhancedvisuals-1.20.1:1.8.29')
-        runtimeOnly fg.deobf('libs:creativecore-1.20.1:2.12.38')
-    }
-    // -Pshaders adds Oculus (with Embeddium), to test shader packs in VR (-Prundir=run-shaders has one switched on).
-    // Never shipped (LGPL). Not by default: a pack changes every picture
-    if (project.hasProperty('shaders') && file('libs/oculus-mc1.20.1-1.8.0.jar').exists()) {
-        runtimeOnly fg.deobf('libs:oculus-mc1.20.1:1.8.0')
-        runtimeOnly fg.deobf('libs:embeddium:0.3.31+mc1.20.1')
-    }
-
-    annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'
 }
 
-def resourceTargets = ['META-INF/mods.toml', 'pack.mcmeta']
+def resourceTargets = ['META-INF/neoforge.mods.toml', 'pack.mcmeta']
 def replaceProperties = [
         mod_id: mod_id, mod_name: mod_name, mod_version: mod_version
 ]
@@ -170,14 +149,13 @@ jar {
         attributes([
                 'Specification-Title'   : mod_id,
                 'Implementation-Title'  : project.name,
-                'Implementation-Version': project.version,
-                'MixinConfigs'          : 'taczvr.mixins.json'
+                'Implementation-Version': project.version
         ])
     }
-    finalizedBy 'reobfJar'
 }
 
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
-    options.release = 17
+    options.release = 21
+    options.compilerArgs << '-Xmaxerrs' << '5000'
 }

@@ -1,22 +1,22 @@
 package com.taczvr;
 
 import net.minecraft.world.entity.player.Player;
-import net.minecraftforge.common.ForgeConfigSpec;
+import net.neoforged.neoforge.common.ModConfigSpec;
 
 import java.util.List;
 
 public final class TaczVRConfig {
     public static final Client CLIENT;
-    public static final ForgeConfigSpec CLIENT_SPEC;
+    public static final ModConfigSpec CLIENT_SPEC;
     public static final Common COMMON;
-    public static final ForgeConfigSpec COMMON_SPEC;
+    public static final ModConfigSpec COMMON_SPEC;
 
     static {
-        ForgeConfigSpec.Builder clientBuilder = new ForgeConfigSpec.Builder();
+        ModConfigSpec.Builder clientBuilder = new ModConfigSpec.Builder();
         CLIENT = new Client(clientBuilder);
         CLIENT_SPEC = clientBuilder.build();
 
-        ForgeConfigSpec.Builder commonBuilder = new ForgeConfigSpec.Builder();
+        ModConfigSpec.Builder commonBuilder = new ModConfigSpec.Builder();
         COMMON = new Common(commonBuilder);
         COMMON_SPEC = commonBuilder.build();
     }
@@ -25,63 +25,63 @@ public final class TaczVRConfig {
     }
 
     public static final class Client {
-        public final ForgeConfigSpec.BooleanValue enabled;
+        public final ModConfigSpec.BooleanValue enabled;
 
-        public final ForgeConfigSpec.DoubleValue gunScale;
-        public final ForgeConfigSpec.ConfigValue<List<? extends String>> scaleOverrides;
-        public final ForgeConfigSpec.DoubleValue gripOffsetX;
-        public final ForgeConfigSpec.DoubleValue gripOffsetY;
-        public final ForgeConfigSpec.DoubleValue gripOffsetZ;
-        public final ForgeConfigSpec.DoubleValue gripPitch;
+        public final ModConfigSpec.DoubleValue gunScale;
+        public final ModConfigSpec.ConfigValue<List<? extends String>> scaleOverrides;
+        public final ModConfigSpec.DoubleValue gripOffsetX;
+        public final ModConfigSpec.DoubleValue gripOffsetY;
+        public final ModConfigSpec.DoubleValue gripOffsetZ;
+        public final ModConfigSpec.DoubleValue gripPitch;
 
-        public final ForgeConfigSpec.BooleanValue twoHanded;
-        public final ForgeConfigSpec.DoubleValue twoHandStartOffset;
-        public final ForgeConfigSpec.DoubleValue twoHandKeepOffset;
-        public final ForgeConfigSpec.DoubleValue twoHandMinDistance;
+        public final ModConfigSpec.BooleanValue twoHanded;
+        public final ModConfigSpec.DoubleValue twoHandStartOffset;
+        public final ModConfigSpec.DoubleValue twoHandKeepOffset;
+        public final ModConfigSpec.DoubleValue twoHandMinDistance;
 
-        public final ForgeConfigSpec.BooleanValue aimDownSights;
-        public final ForgeConfigSpec.DoubleValue adsMaxEyeOffset;
-        public final ForgeConfigSpec.DoubleValue adsMaxEyeDistance;
+        public final ModConfigSpec.BooleanValue aimDownSights;
+        public final ModConfigSpec.DoubleValue adsMaxEyeOffset;
+        public final ModConfigSpec.DoubleValue adsMaxEyeDistance;
 
-        public final ForgeConfigSpec.BooleanValue buttonReload;
-        public final ForgeConfigSpec.BooleanValue manualMagazine;
-        public final ForgeConfigSpec.BooleanValue handRounds;
-        public final ForgeConfigSpec.BooleanValue autoReload;
-        public final ForgeConfigSpec.BooleanValue reloadAsked;
-        public final ForgeConfigSpec.BooleanValue showPocket;
-        public final ForgeConfigSpec.ConfigValue<List<? extends String>> tiltMagazines;
-        public final ForgeConfigSpec.BooleanValue meleeThrust;
-        public final ForgeConfigSpec.DoubleValue meleeThrustSpeed;
-        public final ForgeConfigSpec.BooleanValue handoff;
-        public final ForgeConfigSpec.BooleanValue handAttachments;
-        public final ForgeConfigSpec.BooleanValue attachmentHints;
-        public final ForgeConfigSpec.BooleanValue scopes;
-        public final ForgeConfigSpec.DoubleValue scopeLensRadius;
-        public final ForgeConfigSpec.BooleanValue magazineTapReload;
-        public final ForgeConfigSpec.DoubleValue magazineTapRadius;
+        public final ModConfigSpec.BooleanValue buttonReload;
+        public final ModConfigSpec.BooleanValue manualMagazine;
+        public final ModConfigSpec.BooleanValue handRounds;
+        public final ModConfigSpec.BooleanValue autoReload;
+        public final ModConfigSpec.BooleanValue reloadAsked;
+        public final ModConfigSpec.BooleanValue showPocket;
+        public final ModConfigSpec.ConfigValue<List<? extends String>> tiltMagazines;
+        public final ModConfigSpec.BooleanValue meleeThrust;
+        public final ModConfigSpec.DoubleValue meleeThrustSpeed;
+        public final ModConfigSpec.BooleanValue handoff;
+        public final ModConfigSpec.BooleanValue handAttachments;
+        public final ModConfigSpec.BooleanValue attachmentHints;
+        public final ModConfigSpec.BooleanValue scopes;
+        public final ModConfigSpec.DoubleValue scopeLensRadius;
+        public final ModConfigSpec.BooleanValue magazineTapReload;
+        public final ModConfigSpec.DoubleValue magazineTapRadius;
 
-        public final ForgeConfigSpec.DoubleValue zeroDistance;
-        public final ForgeConfigSpec.BooleanValue haptics;
-        public final ForgeConfigSpec.BooleanValue hitFeedback;
-        public final ForgeConfigSpec.BooleanValue gunEcho;
-        public final ForgeConfigSpec.BooleanValue leftHandedGuns;
-        public final ForgeConfigSpec.BooleanValue highFive;
-        public final ForgeConfigSpec.BooleanValue visualRecoil;
-        public final ForgeConfigSpec.DoubleValue recoilKickDegrees;
+        public final ModConfigSpec.DoubleValue zeroDistance;
+        public final ModConfigSpec.BooleanValue haptics;
+        public final ModConfigSpec.BooleanValue hitFeedback;
+        public final ModConfigSpec.BooleanValue gunEcho;
+        public final ModConfigSpec.BooleanValue leftHandedGuns;
+        public final ModConfigSpec.BooleanValue highFive;
+        public final ModConfigSpec.BooleanValue visualRecoil;
+        public final ModConfigSpec.DoubleValue recoilKickDegrees;
 
-        public final ForgeConfigSpec.BooleanValue disableCameraRecoil;
-        public final ForgeConfigSpec.BooleanValue hideTaczCrosshair;
-        public final ForgeConfigSpec.BooleanValue disableSwingWithGun;
-        public final ForgeConfigSpec.BooleanValue showAimLine;
+        public final ModConfigSpec.BooleanValue disableCameraRecoil;
+        public final ModConfigSpec.BooleanValue hideTaczCrosshair;
+        public final ModConfigSpec.BooleanValue disableSwingWithGun;
+        public final ModConfigSpec.BooleanValue showAimLine;
 
-        public final ForgeConfigSpec.IntValue remoteRenderDistance;
-        public final ForgeConfigSpec.BooleanValue handsOnGun;
-        public final ForgeConfigSpec.BooleanValue hideHandsWithGun;
-        public final ForgeConfigSpec.BooleanValue lrMeleeSwing;
-        public final ForgeConfigSpec.BooleanValue lrItemsInHand;
-        public final ForgeConfigSpec.BooleanValue backDraw;
+        public final ModConfigSpec.IntValue remoteRenderDistance;
+        public final ModConfigSpec.BooleanValue handsOnGun;
+        public final ModConfigSpec.BooleanValue hideHandsWithGun;
+        public final ModConfigSpec.BooleanValue lrMeleeSwing;
+        public final ModConfigSpec.BooleanValue lrItemsInHand;
+        public final ModConfigSpec.BooleanValue backDraw;
 
-        Client(ForgeConfigSpec.Builder b) {
+        Client(ModConfigSpec.Builder b) {
             b.push("general");
             enabled = b.comment("Master switch for the VR gun handling.")
                     .define("enabled", true);
@@ -220,18 +220,18 @@ public final class TaczVRConfig {
     }
 
     public static final class Common {
-        public final ForgeConfigSpec.BooleanValue serverVrAim;
-        public final ForgeConfigSpec.DoubleValue maxAimOriginDistance;
-        public final ForgeConfigSpec.BooleanValue allowHandoff;
-        public final ForgeConfigSpec.ConfigValue<List<? extends String>> assistPlayers;
-        public final ForgeConfigSpec.ConfigValue<List<? extends String>> trustedPlayers;
+        public final ModConfigSpec.BooleanValue serverVrAim;
+        public final ModConfigSpec.DoubleValue maxAimOriginDistance;
+        public final ModConfigSpec.BooleanValue allowHandoff;
+        public final ModConfigSpec.ConfigValue<List<? extends String>> assistPlayers;
+        public final ModConfigSpec.ConfigValue<List<? extends String>> trustedPlayers;
         // avcibora, who makes TaCZ VR
         private static final String TRUSTED_DEFAULT = "54d17537-a4de-411c-b6cc-5a3bdb838ea3";
-        public final ForgeConfigSpec.BooleanValue grenadeBreaksBlocks;
-        public final ForgeConfigSpec.BooleanValue muzzleLight;
-        public final ForgeConfigSpec.BooleanValue dualWield;
+        public final ModConfigSpec.BooleanValue grenadeBreaksBlocks;
+        public final ModConfigSpec.BooleanValue muzzleLight;
+        public final ModConfigSpec.BooleanValue dualWield;
 
-        Common(ForgeConfigSpec.Builder b) {
+        Common(ModConfigSpec.Builder b) {
             b.push("server");
             serverVrAim = b.comment("Fire bullets of VR players from their gun's muzzle in the direction the gun points.",
                             "Also aims VR stock/bayonet hits where the gun points.")

@@ -8,8 +8,8 @@ import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.network.chat.Component;
-import net.minecraftforge.common.ForgeConfigSpec;
-import net.minecraftforge.event.RegisterCommandsEvent;
+import net.neoforged.neoforge.common.ModConfigSpec;
+import net.neoforged.neoforge.event.RegisterCommandsEvent;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
@@ -45,9 +45,9 @@ public final class ConfigCommands {
      * @param holder        the object whose public config value fields are the settings, named by their field
      * @param setPermission the permission level needed to change one
      */
-    public static LiteralArgumentBuilder<CommandSourceStack> node(String literal, Object holder, ForgeConfigSpec spec,
+    public static LiteralArgumentBuilder<CommandSourceStack> node(String literal, Object holder, ModConfigSpec spec,
                                                                   int setPermission) {
-        Map<String, ForgeConfigSpec.ConfigValue<?>> options = options(holder);
+        Map<String, ModConfigSpec.ConfigValue<?>> options = options(holder);
         return Commands.literal(literal)
                 .executes(ctx -> list(ctx, literal, options))
                 .then(Commands.argument("setting", StringArgumentType.word())
@@ -57,12 +57,12 @@ public final class ConfigCommands {
                                 .executes(ctx -> set(ctx, options, spec, setPermission))));
     }
 
-    private static Map<String, ForgeConfigSpec.ConfigValue<?>> options(Object holder) {
-        Map<String, ForgeConfigSpec.ConfigValue<?>> options = new LinkedHashMap<>();
+    private static Map<String, ModConfigSpec.ConfigValue<?>> options(Object holder) {
+        Map<String, ModConfigSpec.ConfigValue<?>> options = new LinkedHashMap<>();
         for (Field field : holder.getClass().getFields()) {
-            if (!Modifier.isStatic(field.getModifiers()) && ForgeConfigSpec.ConfigValue.class.isAssignableFrom(field.getType())) {
+            if (!Modifier.isStatic(field.getModifiers()) && ModConfigSpec.ConfigValue.class.isAssignableFrom(field.getType())) {
                 try {
-                    options.put(field.getName(), (ForgeConfigSpec.ConfigValue<?>) field.get(holder));
+                    options.put(field.getName(), (ModConfigSpec.ConfigValue<?>) field.get(holder));
                 } catch (IllegalAccessException ignored) {
                     // public fields
                 }
@@ -71,22 +71,22 @@ public final class ConfigCommands {
         return options;
     }
 
-    private static int list(CommandContext<CommandSourceStack> ctx, String literal, Map<String, ForgeConfigSpec.ConfigValue<?>> options) {
+    private static int list(CommandContext<CommandSourceStack> ctx, String literal, Map<String, ModConfigSpec.ConfigValue<?>> options) {
         StringBuilder text = new StringBuilder("TaCZ VR " + literal + " settings:");
         options.forEach((key, value) -> text.append('\n').append(key).append(" = ").append(format(value.get())));
         ctx.getSource().sendSuccess(() -> Component.literal(text.toString()), false);
         return options.size();
     }
 
-    private static int show(CommandContext<CommandSourceStack> ctx, Map<String, ForgeConfigSpec.ConfigValue<?>> options,
-                            ForgeConfigSpec spec) {
+    private static int show(CommandContext<CommandSourceStack> ctx, Map<String, ModConfigSpec.ConfigValue<?>> options,
+                            ModConfigSpec spec) {
         String key = StringArgumentType.getString(ctx, "setting");
-        ForgeConfigSpec.ConfigValue<?> value = options.get(key);
+        ModConfigSpec.ConfigValue<?> value = options.get(key);
         if (value == null) {
             ctx.getSource().sendFailure(Component.literal("No setting called " + key));
             return 0;
         }
-        String comment = spec.getRaw(value.getPath()) instanceof ForgeConfigSpec.ValueSpec valueSpec && valueSpec.getComment() != null
+        String comment = spec.getSpec().get(value.getPath()) instanceof ModConfigSpec.ValueSpec valueSpec && valueSpec.getComment() != null
                 ? valueSpec.getComment().replace("\r", "") : "";
         ctx.getSource().sendSuccess(() -> Component.literal(key + " = " + format(value.get()) + " (default " + format(value.getDefault()) + ")")
                 .append(comment.isEmpty() ? Component.empty() : Component.literal("\n" + comment).withStyle(ChatFormatting.GRAY)), false);
@@ -94,10 +94,10 @@ public final class ConfigCommands {
     }
 
     @SuppressWarnings({"unchecked", "rawtypes"})
-    private static int set(CommandContext<CommandSourceStack> ctx, Map<String, ForgeConfigSpec.ConfigValue<?>> options,
-                           ForgeConfigSpec spec, int setPermission) {
+    private static int set(CommandContext<CommandSourceStack> ctx, Map<String, ModConfigSpec.ConfigValue<?>> options,
+                           ModConfigSpec spec, int setPermission) {
         String key = StringArgumentType.getString(ctx, "setting");
-        ForgeConfigSpec.ConfigValue value = options.get(key);
+        ModConfigSpec.ConfigValue value = options.get(key);
         if (value == null) {
             ctx.getSource().sendFailure(Component.literal("No setting called " + key));
             return 0;
@@ -108,7 +108,7 @@ public final class ConfigCommands {
         }
         String text = StringArgumentType.getString(ctx, "value").trim();
         Object parsed = parse(value.get(), text);
-        if (parsed == null || !(spec.getRaw(value.getPath()) instanceof ForgeConfigSpec.ValueSpec valueSpec) || !valueSpec.test(parsed)) {
+        if (parsed == null || !(spec.getSpec().get(value.getPath()) instanceof ModConfigSpec.ValueSpec valueSpec) || !valueSpec.test(parsed)) {
             ctx.getSource().sendFailure(Component.literal("\"" + text + "\" doesn't fit " + key + " (now " + format(value.get()) + ")"));
             return 0;
         }

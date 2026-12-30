@@ -19,9 +19,10 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.LogicalSide;
+import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.fml.LogicalSide;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.HashMap;
@@ -92,6 +93,7 @@ public final class RemoteGunEffects {
     @SubscribeEvent
     public static void onLogout(ClientPlayerNetworkEvent.LoggingOut event) {
         STATES.clear();
+        MuzzleFx.clear();
     }
 
     /**
@@ -115,6 +117,7 @@ public final class RemoteGunEffects {
         Entity entity = mc.level == null ? null : mc.level.getEntity(entityId);
         if (entity instanceof Player player && player != mc.player) {
             state(player).offhandFireMillis = System.currentTimeMillis();
+            MuzzleFx.offhandShot(player);
         }
     }
 
@@ -230,7 +233,8 @@ public final class RemoteGunEffects {
         if (reload) {
             onReload(new GunReloadEvent(shooter, gun, LogicalSide.CLIENT));
         } else {
-            onFire(new GunFireEvent(shooter, gun, LogicalSide.CLIENT));
+            // through the event bus, TaCZ notes the shot for its flash there
+            NeoForge.EVENT_BUS.post(new GunFireEvent(shooter, gun, LogicalSide.CLIENT));
         }
     }
 }

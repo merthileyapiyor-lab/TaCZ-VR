@@ -244,7 +244,7 @@ public final class MagazineHandler {
                 rock = Rock.IN;
                 rockFrom = tilt;
                 straightTicks = 0;
-                player.playSound(SoundEvents.ARMOR_EQUIP_IRON, 0.5F, 1.9F);
+                player.playSound(SoundEvents.ARMOR_EQUIP_IRON.value(), 0.5F, 1.9F);
                 if (TaczVRConfig.CLIENT.haptics.get()) {
                     VrClient.haptic(VrHand.OFF_HAND, 0.03F, 0.5F);
                 }
@@ -279,7 +279,7 @@ public final class MagazineHandler {
     public static void grabRounds(LocalPlayer player) {
         holdingRounds = true;
         roundsTouching = false;
-        player.playSound(SoundEvents.ARMOR_EQUIP_CHAIN, 0.5F, 1.6F);
+        player.playSound(SoundEvents.ARMOR_EQUIP_CHAIN.value(), 0.5F, 1.6F);
     }
 
     public static void letGoRounds() {
@@ -318,7 +318,7 @@ public final class MagazineHandler {
             GunData data = VrMagazinePacket.roundsGunData(gun);
             needsRack = data != null && data.getBolt() == Bolt.CLOSED_BOLT && gun.getItem() instanceof AbstractGunItem g
                     && !g.hasBulletInBarrel(gun);
-            player.playSound(SoundEvents.ARMOR_EQUIP_IRON, 0.6F, 1.9F);
+            player.playSound(SoundEvents.ARMOR_EQUIP_IRON.value(), 0.6F, 1.9F);
             if (TaczVRConfig.CLIENT.haptics.get()) {
                 VrClient.haptic(VrHand.OFF_HAND, 0.04F, 0.8F);
                 VrClient.haptic(VrHand.MAIN_HAND, 0.03F, 0.4F);
@@ -431,7 +431,7 @@ public final class MagazineHandler {
      */
     public static void grab(LocalPlayer player) {
         holdingMagazine = true;
-        player.playSound(SoundEvents.ARMOR_EQUIP_LEATHER, 0.6F, 1.2F);
+        player.playSound(SoundEvents.ARMOR_EQUIP_LEATHER.value(), 0.6F, 1.2F);
     }
 
     public static void letGo() {
@@ -476,7 +476,7 @@ public final class MagazineHandler {
             GunData data = VrMagazinePacket.magazineGunData(gun);
             needsRack = data != null && data.getBolt() == Bolt.CLOSED_BOLT && gun.getItem() instanceof AbstractGunItem g
                     && !g.hasBulletInBarrel(gun);
-            player.playSound(SoundEvents.ARMOR_EQUIP_IRON, 0.8F, 1.3F);
+            player.playSound(SoundEvents.ARMOR_EQUIP_IRON.value(), 0.8F, 1.3F);
             if (TaczVRConfig.CLIENT.haptics.get()) {
                 VrClient.haptic(VrHand.OFF_HAND, 0.06F, 0.8F);
                 VrClient.haptic(VrHand.MAIN_HAND, 0.04F, 0.5F);
@@ -490,7 +490,7 @@ public final class MagazineHandler {
     public static void rack(LocalPlayer player) {
         Net.CHANNEL.sendToServer(new VrMagazinePacket(VrMagazinePacket.Action.CHAMBER));
         needsRack = false;
-        player.playSound(SoundEvents.CROSSBOW_LOADING_END, 0.7F, 1.6F);
+        player.playSound(SoundEvents.CROSSBOW_LOADING_END.value(), 0.7F, 1.6F);
         if (TaczVRConfig.CLIENT.haptics.get()) {
             VrClient.haptic(VrHand.OFF_HAND, 0.05F, 1.0F);
             VrClient.haptic(VrHand.MAIN_HAND, 0.05F, 0.7F);

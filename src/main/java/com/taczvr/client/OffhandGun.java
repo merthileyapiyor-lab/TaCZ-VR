@@ -18,8 +18,8 @@ import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.bus.api.SubscribeEvent;
 import org.jetbrains.annotations.Nullable;
 import com.taczvr.vr.VrHand;
 import com.taczvr.vr.VrPose;
@@ -92,10 +92,7 @@ public final class OffhandGun {
     }
 
     @SubscribeEvent
-    public static void onClientTick(TickEvent.ClientTickEvent event) {
-        if (event.phase != TickEvent.Phase.START) {
-            return;
-        }
+    public static void onClientTick(ClientTickEvent.Pre event) {
         Minecraft mc = Minecraft.getInstance();
         LocalPlayer player = mc.player;
         VrPose pose = player != null && VrClient.isVRActive() && holds(player) && !player.isSpectator() ? VrClient.localTickPose() : null;
@@ -129,6 +126,7 @@ public final class OffhandGun {
         Net.CHANNEL.sendToServer(new OffhandShootPacket(muzzle.subtract(player.position()), dir));
         shotsSent++;
         firedMillis = now;
+        MuzzleFx.offhandShot(player);
         if (display != null && data != null) {
             SoundPlayManager.playShootSound(player, display, data);
         }

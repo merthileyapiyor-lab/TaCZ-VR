@@ -4,7 +4,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.taczvr.TaczVRConfig;
 import com.tacz.guns.api.item.IAttachment;
 import com.tacz.guns.api.item.IGun;
-import com.tacz.guns.compat.oculus.OculusCompat;
+import com.tacz.guns.compat.iris.IrisCompat;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -16,9 +16,9 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.client.event.RenderLevelStageEvent;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.bus.api.SubscribeEvent;
 import org.joml.Matrix4f;
 import com.taczvr.vr.VrPass;
 import com.taczvr.vr.VrPart;
@@ -51,12 +51,9 @@ public final class AttachmentHint {
     }
 
     @SubscribeEvent
-    public static void onClientTick(TickEvent.ClientTickEvent event) {
+    public static void onClientTick(ClientTickEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();
         LocalPlayer player = mc.player;
-        if (event.phase != TickEvent.Phase.END) {
-            return;
-        }
         LINES.clear();
         if (player == null || !VrClient.isVRActive() || !TaczVRConfig.CLIENT.attachmentHints.get()) {
             return;
@@ -117,7 +114,7 @@ public final class AttachmentHint {
         Minecraft mc = Minecraft.getInstance();
         LocalPlayer player = mc.player;
         VrPass pass = VrClient.currentPass();
-        if (player == null || OculusCompat.isRenderShadow() || pass != null && !pass.isFirstPerson()) {
+        if (player == null || IrisCompat.isRenderShadow() || pass != null && !pass.isFirstPerson()) {
             return;
         }
         VrPose pose = VrClient.renderPose(player);
@@ -139,7 +136,9 @@ public final class AttachmentHint {
             poseStack.pushPose();
             poseStack.translate(at.x - cam.x, at.y - cam.y, at.z - cam.z);
             poseStack.mulPose(event.getCamera().rotation());
-            poseStack.scale(-TEXT_SCALE, -TEXT_SCALE, TEXT_SCALE);
+            // the camera's rotation looks down -Z since 1.21, it was +Z: x and z the other way round than on 1.20. The
+            // text's background sits a little further along Z, so it has to point away from the eye
+            poseStack.scale(TEXT_SCALE, -TEXT_SCALE, -TEXT_SCALE);
             Matrix4f matrix = poseStack.last().pose();
             for (int i = 0; i < lines.size(); i++) {
                 Component line = lines.get(i);

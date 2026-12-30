@@ -1,7 +1,6 @@
 package com.taczvr.client;
 
 import com.mojang.blaze3d.platform.InputConstants;
-import com.taczvr.content.ModContent;
 import com.taczvr.network.Net;
 import com.taczvr.network.ShopActionPacket;
 import com.taczvr.server.ZombieShop;
@@ -16,9 +15,9 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.registries.ForgeRegistries;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.minecraft.core.registries.BuiltInRegistries;
 import org.lwjgl.glfw.GLFW;
 
 /**
@@ -69,11 +68,8 @@ public final class ShopScreen extends Screen {
     }
 
     @SubscribeEvent
-    public static void onClientTick(TickEvent.ClientTickEvent event) {
+    public static void onClientTick(ClientTickEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();
-        if (event.phase != TickEvent.Phase.END) {
-            return;
-        }
         if (mc.player == null) {
             // left the world
             com.taczvr.DownedState.CLIENT.clear();
@@ -91,11 +87,11 @@ public final class ShopScreen extends Screen {
         if ("ammo".equals(key)) {
             return new ItemStack(Items.IRON_NUGGET);
         }
-        var ours = ForgeRegistries.ITEMS.getValue(new ResourceLocation("taczvr", key));
+        var ours = BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath("taczvr", key));
         if (ours != null && ours != Items.AIR) {
             return new ItemStack(ours);
         }
-        return GunItemBuilder.create().setId(new ResourceLocation("tacz", key)).build();
+        return GunItemBuilder.create().setId(ResourceLocation.fromNamespaceAndPath("tacz", key)).build();
     }
 
     static Component name(String key) {
@@ -133,7 +129,8 @@ public final class ShopScreen extends Screen {
 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        this.renderBackground(graphics);
+        // Screen#render draws the background itself since 1.20.2 (blurred), so the text goes after it
+        super.render(graphics, mouseX, mouseY, partialTick);
         int top = this.height / 2 - 72;
         long left = Minecraft.getInstance().level == null ? 0 : Math.max(0, (breakEnds - Minecraft.getInstance().level.getGameTime()) / 20);
         graphics.drawCenteredString(this.font, Component.translatableWithFallback("taczvr.shop.header", "Shop  |  %s points  |  next wave in %s s",
@@ -146,7 +143,6 @@ public final class ShopScreen extends Screen {
             int y = top + (i / COLUMNS) * 24;
             graphics.renderItem(icon(ZombieShop.OFFERS.get(i).key()), x, y + 2);
         }
-        super.render(graphics, mouseX, mouseY, partialTick);
     }
 
     @Override

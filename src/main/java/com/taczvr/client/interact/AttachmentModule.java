@@ -11,7 +11,7 @@ import com.tacz.guns.api.item.IAttachment;
 import com.tacz.guns.api.item.IGun;
 import com.tacz.guns.api.item.attachment.AttachmentType;
 import com.tacz.guns.client.model.GunModelConstant;
-import com.tacz.guns.network.NetworkHandler;
+import net.neoforged.neoforge.network.PacketDistributor;
 import com.tacz.guns.network.message.ClientMessageRefitGun;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientPacketListener;
@@ -34,7 +34,7 @@ import com.taczvr.vr.VrPose;
  * Removing: with an empty off-hand, hold grip on a mounted attachment for a moment to take it off into the hand.
  */
 public final class AttachmentModule implements GripModule {
-    private static final ResourceLocation ID = new ResourceLocation(TaczVR.MOD_ID, "attachments");
+    private static final ResourceLocation ID = ResourceLocation.fromNamespaceAndPath(TaczVR.MOD_ID, "attachments");
     // generous: the spots on top of the gun are right above the other controller, the controllers bump into each other
     private static final double MOUNT_REACH = 0.15;
     // the hand has to move this much further away before it snaps on again, or a swapped out scope would go right back
@@ -121,8 +121,8 @@ public final class AttachmentModule implements GripModule {
             return;
         }
         setHover(player, guide.point(), true);
-        NetworkHandler.CHANNEL.sendToServer(new ClientMessageRefitGun(OFFHAND_SLOT, player.getInventory().selected, guide.type()));
-        player.playSound(SoundEvents.ARMOR_EQUIP_IRON, 0.6F, 1.4F);
+        PacketDistributor.sendToServer(new ClientMessageRefitGun(OFFHAND_SLOT, player.getInventory().selected, guide.type()));
+        player.playSound(SoundEvents.ARMOR_EQUIP_IRON.value(), 0.6F, 1.4F);
         if (TaczVRConfig.CLIENT.haptics.get()) {
             VrClient.haptic(VrHand.OFF_HAND, 0.06F, 0.8F);
             VrClient.haptic(VrHand.MAIN_HAND, 0.03F, 0.4F);
@@ -169,7 +169,7 @@ public final class AttachmentModule implements GripModule {
         }
         double best = REMOVE_REACH;
         for (AttachmentType attachmentType : AttachmentType.values()) {
-            if (attachmentType == AttachmentType.NONE || iGun.getAttachment(gun, attachmentType).isEmpty()) {
+            if (attachmentType == AttachmentType.NONE || iGun.getAttachment(player.registryAccess(), gun, attachmentType).isEmpty()) {
                 continue;
             }
             Vector3d slot = slotPosition(pose, attachmentType);
@@ -214,7 +214,7 @@ public final class AttachmentModule implements GripModule {
         hoverTick = player.tickCount;
         if (++this.heldTicks >= REMOVE_HOLD_TICKS) {
             Net.CHANNEL.sendToServer(new DetachAttachmentPacket(this.type));
-            player.playSound(SoundEvents.ARMOR_EQUIP_IRON, 0.6F, 0.9F);
+            player.playSound(SoundEvents.ARMOR_EQUIP_IRON.value(), 0.6F, 0.9F);
             // it lands in the hand right at its spot, don't put it straight back on
             mountArmed = false;
             return false;

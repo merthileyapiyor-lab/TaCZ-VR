@@ -1,5 +1,6 @@
 package com.taczvr.server;
 
+import net.minecraft.world.entity.LivingEntity;
 import com.taczvr.VrCommon;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -8,9 +9,9 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.common.ToolActions;
-import net.minecraftforge.event.entity.living.LivingAttackEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.neoforged.neoforge.common.ItemAbilities;
+import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
+import net.neoforged.bus.api.SubscribeEvent;
 import org.jetbrains.annotations.Nullable;
 import com.taczvr.vr.VrPart;
 import com.taczvr.vr.VrPose;
@@ -28,7 +29,7 @@ public final class ShieldBlock {
     }
 
     @SubscribeEvent
-    public static void onAttack(LivingAttackEvent event) {
+    public static void onAttack(LivingIncomingDamageEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer player) || !(event.getSource().getDirectEntity() instanceof Projectile shot)) {
             return;
         }
@@ -52,7 +53,7 @@ public final class ShieldBlock {
         event.setCanceled(true);
         blocked++;
         ItemStack stack = player.getItemInHand(hand);
-        stack.hurtAndBreak(1, player, p -> p.broadcastBreakEvent(hand));
+        stack.hurtAndBreak(1, player, LivingEntity.getSlotForHand(hand));
         player.level().playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.SHIELD_BLOCK, SoundSource.PLAYERS,
                 1.0F, 0.8F + player.getRandom().nextFloat() * 0.4F);
         shot.discard();
@@ -60,10 +61,10 @@ public final class ShieldBlock {
 
     @Nullable
     private static InteractionHand shieldHand(ServerPlayer player) {
-        if (player.getOffhandItem().canPerformAction(ToolActions.SHIELD_BLOCK)) {
+        if (player.getOffhandItem().canPerformAction(ItemAbilities.SHIELD_BLOCK)) {
             return InteractionHand.OFF_HAND;
         }
-        return player.getMainHandItem().canPerformAction(ToolActions.SHIELD_BLOCK) ? InteractionHand.MAIN_HAND : null;
+        return player.getMainHandItem().canPerformAction(ItemAbilities.SHIELD_BLOCK) ? InteractionHand.MAIN_HAND : null;
     }
 
     public static int blockedCount() {

@@ -18,11 +18,11 @@ import com.tacz.guns.util.AttachmentDataUtils;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.common.capabilities.ForgeCapabilities;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.event.entity.player.PlayerEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.network.PacketDistributor;
+import net.neoforged.neoforge.capabilities.Capabilities;
+import java.util.Optional;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.bus.api.SubscribeEvent;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.HashMap;
@@ -104,7 +104,7 @@ public final class OffhandGunServer {
         shots++;
         SoundManager.sendSoundToNearby(player, 64, gunItem.getGunId(gun), gunItem.getGunDisplayId(gun), SoundManager.SHOOT_3P_SOUND,
                 0.8F, 0.9F + player.getRandom().nextFloat() * 0.125F);
-        Net.CHANNEL.send(PacketDistributor.TRACKING_ENTITY.with(() -> player), new OffhandFiredPacket(player.getId()));
+        Net.CHANNEL.sendTracking(player, new OffhandFiredPacket(player.getId()));
         player.inventoryMenu.broadcastChanges();
     }
 
@@ -151,8 +151,8 @@ public final class OffhandGunServer {
     }
 
     @SubscribeEvent
-    public static void onPlayerTick(TickEvent.PlayerTickEvent event) {
-        if (event.phase != TickEvent.Phase.END || RELOADING.isEmpty() || !(event.player instanceof ServerPlayer player)) {
+    public static void onPlayerTick(PlayerTickEvent.Post event) {
+        if (RELOADING.isEmpty() || !(event.getEntity() instanceof ServerPlayer player)) {
             return;
         }
         Integer left = RELOADING.get(player.getUUID());
@@ -174,7 +174,7 @@ public final class OffhandGunServer {
         int needed = max - current;
         boolean free = player.isCreative() || ServerAssist.infiniteAmmo(player) || data.getReloadData().isInfinite();
         int found = needed <= 0 ? 0 : free ? needed : gunItem.useDummyAmmo(gun) ? gunItem.findAndExtractDummyAmmo(gun, needed)
-                : player.getCapability(ForgeCapabilities.ITEM_HANDLER, null).map(cap -> gunItem.findAndExtractInventoryAmmo(cap, gun, needed)).orElse(0);
+                : Optional.ofNullable(player.getCapability(Capabilities.ItemHandler.ENTITY)).map(cap -> gunItem.findAndExtractInventoryAmmo(cap, gun, needed)).orElse(0);
         gunItem.setCurrentAmmoCount(gun, current + found);
         // chamber the first round
         if (data.getBolt() == Bolt.CLOSED_BOLT && !gunItem.hasBulletInBarrel(gun) && gunItem.getCurrentAmmoCount(gun) > 0) {

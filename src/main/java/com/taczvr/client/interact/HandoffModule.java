@@ -23,7 +23,7 @@ import com.taczvr.vr.VrPose;
  * Vivecraft gives this module the grip button only while the hand is at someone's hand.
  */
 public final class HandoffModule implements GripModule {
-    private static final ResourceLocation ID = new ResourceLocation(TaczVR.MOD_ID, "handoff");
+    private static final ResourceLocation ID = ResourceLocation.fromNamespaceAndPath(TaczVR.MOD_ID, "handoff");
     private static final double VR_HAND_REACH = 0.3;
     // players without VR don't have tracked hands, their hands are guessed and so get more slack
     private static final double FLAT_HAND_REACH = 0.45;

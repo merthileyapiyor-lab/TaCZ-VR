@@ -1,16 +1,16 @@
 package com.taczvr.client;
 
 import com.taczvr.TaczVR;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.common.MinecraftForge;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 
 /**
  * Only in the dev client with {@code -Ptrailer=<out.mp4>}: records {@link Trailer}.
  */
-@Mod.EventBusSubscriber(value = Dist.CLIENT, modid = TaczVR.MOD_ID, bus = Mod.EventBusSubscriber.Bus.MOD)
+@EventBusSubscriber(value = Dist.CLIENT, modid = TaczVR.MOD_ID, bus = EventBusSubscriber.Bus.MOD)
 public final class TrailerSetup {
     private TrailerSetup() {
     }
@@ -18,7 +18,7 @@ public final class TrailerSetup {
     @SubscribeEvent
     public static void onClientSetup(FMLClientSetupEvent event) {
         if (System.getProperty("taczvr.trailer") != null) {
-            MinecraftForge.EVENT_BUS.register(Trailer.class);
+            NeoForge.EVENT_BUS.register(Trailer.class);
         }
     }
 }

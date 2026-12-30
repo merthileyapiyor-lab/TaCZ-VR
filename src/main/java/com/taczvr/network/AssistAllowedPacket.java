@@ -2,9 +2,8 @@ package com.taczvr.network;
 
 import com.taczvr.client.ClientAssist;
 import net.minecraft.network.FriendlyByteBuf;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.fml.DistExecutor;
-import net.minecraftforge.network.NetworkEvent;
+import net.neoforged.api.distmarker.Dist;
+import com.taczvr.compat.DistExecutor;
 
 import java.util.function.Supplier;
 

@@ -22,12 +22,11 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.event.entity.EntityJoinLevelEvent;
-import net.minecraftforge.event.entity.player.PlayerEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.LogicalSide;
-import net.minecraftforge.network.PacketDistributor;
+import net.neoforged.neoforge.event.tick.LevelTickEvent;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
+import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.bus.api.SubscribeEvent;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -105,8 +104,8 @@ public final class ServerAssist {
             INFINITE_AMMO.remove(player.getUUID());
             AIM_ASSIST.remove(player.getUUID());
         }
-        if (Net.CHANNEL.isRemotePresent(player.connection.connection)) {
-            Net.CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new AssistAllowedPacket(allowed(player)));
+        if (Net.CHANNEL.isRemotePresent(player.connection.getConnection())) {
+            Net.CHANNEL.sendTo(player, new AssistAllowedPacket(allowed(player)));
         }
     }
 
@@ -191,8 +190,8 @@ public final class ServerAssist {
      * Before the bullets move: turn every locked bullet towards where its target is going to be, keeping its speed.
      */
     @SubscribeEvent
-    public static void onLevelTick(TickEvent.LevelTickEvent event) {
-        if (event.phase != TickEvent.Phase.START || event.side != LogicalSide.SERVER || HOMING.isEmpty()) {
+    public static void onLevelTick(LevelTickEvent.Pre event) {
+        if (event.getLevel().isClientSide() || HOMING.isEmpty()) {
             return;
         }
         Iterator<Homing> it = HOMING.iterator();
@@ -204,7 +203,7 @@ public final class ServerAssist {
                 it.remove();
                 continue;
             }
-            if (bullet.level() != event.level) {
+            if (bullet.level() != event.getLevel()) {
                 continue;
             }
             Vec3 motion = target.position().subtract(target.xo, target.yo, target.zo);
@@ -217,8 +216,8 @@ public final class ServerAssist {
     }
 
     @SubscribeEvent
-    public static void onPlayerTick(TickEvent.PlayerTickEvent event) {
-        if (event.phase != TickEvent.Phase.END || !(event.player instanceof ServerPlayer player)
+    public static void onPlayerTick(PlayerTickEvent.Post event) {
+        if (!(event.getEntity() instanceof ServerPlayer player)
                 || INFINITE_AMMO.isEmpty() || !INFINITE_AMMO.contains(player.getUUID())) {
             return;
         }

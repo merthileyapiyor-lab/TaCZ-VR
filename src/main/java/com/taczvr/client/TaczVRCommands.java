@@ -8,8 +8,8 @@ import com.taczvr.TaczVRConfig;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
-import net.minecraftforge.client.event.RegisterClientCommandsEvent;
-import net.minecraftforge.common.ForgeConfigSpec;
+import net.neoforged.neoforge.client.event.RegisterClientCommandsEvent;
+import net.neoforged.neoforge.common.ModConfigSpec;
 
 import java.util.Locale;
 
@@ -89,12 +89,12 @@ public final class TaczVRCommands {
                 .executes(TaczVRCommands::info));
     }
 
-    private static void set(ForgeConfigSpec.DoubleValue value, double v) {
+    private static void set(ModConfigSpec.DoubleValue value, double v) {
         value.set(v);
         value.save();
     }
 
-    private static void reset(ForgeConfigSpec.DoubleValue value) {
+    private static void reset(ModConfigSpec.DoubleValue value) {
         set(value, value.getDefault());
     }
 

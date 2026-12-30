@@ -18,7 +18,7 @@ import com.tacz.guns.api.item.attachment.AttachmentType;
 import com.tacz.guns.api.item.nbt.AttachmentItemDataAccessor;
 import com.tacz.guns.client.model.BedrockAttachmentModel;
 import com.tacz.guns.client.resource.index.ClientAttachmentIndex;
-import com.tacz.guns.compat.oculus.OculusCompat;
+import com.tacz.guns.compat.iris.IrisCompat;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.resources.ResourceLocation;
@@ -26,6 +26,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
+import org.joml.Matrix4fStack;
 import org.joml.Vector3d;
 import org.joml.Vector3f;
 
@@ -198,7 +199,7 @@ public final class ScopeView {
         Matrix4f matrix = new Matrix4f(poseStack.last().pose());
         poseStack.popPose();
 
-        if (OculusCompat.isUsingRenderPack()) {
+        if (IrisCompat.isUsingRenderPack()) {
             // a shader pack swaps our shader for its own and lights the level again afterwards. The scope picture
             // is already a finished, lit picture: lit again it goes dark. Draw it once the pack is done instead
             afterShaders = new Deferred(matrix, new Matrix4f(RenderSystem.getProjectionMatrix()),
@@ -221,14 +222,14 @@ public final class ScopeView {
         Minecraft.getInstance().getMainRenderTarget().bindWrite(true);
         RenderSystem.backupProjectionMatrix();
         RenderSystem.setProjectionMatrix(lens.projection(), VertexSorting.DISTANCE_TO_ORIGIN);
-        PoseStack modelView = RenderSystem.getModelViewStack();
-        modelView.pushPose();
-        modelView.setIdentity();
-        modelView.mulPoseMatrix(lens.modelView());
+        Matrix4fStack modelView = RenderSystem.getModelViewStack();
+        modelView.pushMatrix();
+        modelView.identity();
+        modelView.mul(lens.modelView());
         RenderSystem.applyModelViewMatrix();
         // the pack draws into the level's own depth buffer, so the scope still hides what's behind it
         drawLens(lens.pose(), lens.radius(), lens.texture());
-        modelView.popPose();
+        modelView.popMatrix();
         RenderSystem.applyModelViewMatrix();
         RenderSystem.restoreProjectionMatrix();
     }
@@ -241,38 +242,37 @@ public final class ScopeView {
         RenderSystem.disableBlend();
         RenderSystem.setShader(GameRenderer::getPositionTexShader);
         RenderSystem.setShaderTexture(0, textureId);
-        BufferBuilder buffer = Tesselator.getInstance().getBuilder();
-        buffer.begin(VertexFormat.Mode.TRIANGLE_FAN, DefaultVertexFormat.POSITION_TEX);
-        buffer.vertex(matrix, 0.0F, 0.0F, 0.0F).uv(0.5F, 0.5F).endVertex();
+        BufferBuilder buffer = Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLE_FAN, DefaultVertexFormat.POSITION_TEX);
+        buffer.addVertex(matrix, 0.0F, 0.0F, 0.0F).setUv(0.5F, 0.5F);
         for (int i = 0; i <= LENS_SEGMENTS; i++) {
             double a = Math.PI * 2.0 * i / LENS_SEGMENTS;
             float x = (float) Math.cos(a);
             float y = (float) Math.sin(a);
             // render targets are stored bottom up, so v grows with y
-            buffer.vertex(matrix, x * radius, y * radius, 0.0F).uv(0.5F + 0.5F * x, 0.5F + 0.5F * y).endVertex();
+            buffer.addVertex(matrix, x * radius, y * radius, 0.0F).setUv(0.5F + 0.5F * x, 0.5F + 0.5F * y);
         }
-        BufferUploader.drawWithShader(buffer.end());
+        BufferUploader.drawWithShader(buffer.buildOrThrow());
 
         // simple crosshair reticle with a gap in the middle
         float w = radius * 0.012F;
         float gap = radius * 0.08F;
         float z = 0.0004F;
         RenderSystem.setShader(GameRenderer::getPositionColorShader);
-        buffer.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+        buffer = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
         quad(buffer, matrix, -radius, -w, -gap, w, z);
         quad(buffer, matrix, gap, -w, radius, w, z);
         quad(buffer, matrix, -w, -radius, w, -gap, z);
         quad(buffer, matrix, -w, gap, w, radius, z);
         quad(buffer, matrix, -w, -w, w, w, z);
-        BufferUploader.drawWithShader(buffer.end());
+        BufferUploader.drawWithShader(buffer.buildOrThrow());
         RenderSystem.enableCull();
         RenderSystem.enableDepthTest();
     }
 
     private static void quad(BufferBuilder buffer, Matrix4f m, float x0, float y0, float x1, float y1, float z) {
-        buffer.vertex(m, x0, y0, z).color(0, 0, 0, 255).endVertex();
-        buffer.vertex(m, x1, y0, z).color(0, 0, 0, 255).endVertex();
-        buffer.vertex(m, x1, y1, z).color(0, 0, 0, 255).endVertex();
-        buffer.vertex(m, x0, y1, z).color(0, 0, 0, 255).endVertex();
+        buffer.addVertex(m, x0, y0, z).setColor(0, 0, 0, 255);
+        buffer.addVertex(m, x1, y0, z).setColor(0, 0, 0, 255);
+        buffer.addVertex(m, x1, y1, z).setColor(0, 0, 0, 255);
+        buffer.addVertex(m, x0, y1, z).setColor(0, 0, 0, 255);
     }
 }

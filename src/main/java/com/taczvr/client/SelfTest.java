@@ -1,5 +1,6 @@
 package com.taczvr.client;
 
+import com.taczvr.compat.StackTag;
 import com.mojang.authlib.GameProfile;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.taczvr.TaczVR;
@@ -36,7 +37,7 @@ import net.minecraft.client.renderer.ItemInHandRenderer;
 import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.core.Direction;
 import net.minecraft.util.RandomSource;
-import net.minecraftforge.registries.RegistryObject;
+import net.neoforged.neoforge.registries.DeferredHolder;
 import com.taczvr.network.GameCommandPacket;
 import com.taczvr.network.Net;
 import com.taczvr.network.HighFivePacket;
@@ -104,14 +105,14 @@ import net.minecraft.world.level.levelgen.WorldOptions;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.client.event.RenderLevelStageEvent;
-import net.minecraftforge.client.event.ScreenEvent;
-import net.minecraftforge.common.MinecraftForge;
-import net.minecraftforge.common.util.FakePlayer;
-import net.minecraftforge.common.util.FakePlayerFactory;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.event.entity.EntityJoinLevelEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
+import net.neoforged.neoforge.client.event.ScreenEvent;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.common.util.FakePlayer;
+import net.neoforged.neoforge.common.util.FakePlayerFactory;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
+import net.neoforged.bus.api.SubscribeEvent;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Quaternionf;
 import org.joml.Quaternionfc;
@@ -148,12 +149,13 @@ import java.util.function.Supplier;
 public final class SelfTest {
     private static final UUID FAKE_PLAYER = UUID.randomUUID();
     private static final String[] GUNS = {"tacz:ak47", "tacz:glock_17", "tacz:m4a1"};
-    private static final ResourceLocation AK = new ResourceLocation("tacz:ak47");
-    private static final ResourceLocation ACOG = new ResourceLocation("tacz:scope_acog_ta31");
-    private static final ResourceLocation ELCAN = new ResourceLocation("tacz:scope_elcan_4x");
-    private static final ResourceLocation LASER = new ResourceLocation("tacz:laser_peq15");
-    private static final ResourceLocation GLOCK = new ResourceLocation("tacz:glock_17");
+    private static final ResourceLocation AK = ResourceLocation.parse("tacz:ak47");
+    private static final ResourceLocation ACOG = ResourceLocation.parse("tacz:scope_acog_ta31");
+    private static final ResourceLocation ELCAN = ResourceLocation.parse("tacz:scope_elcan_4x");
+    private static final ResourceLocation LASER = ResourceLocation.parse("tacz:laser_peq15");
+    private static final ResourceLocation GLOCK = ResourceLocation.parse("tacz:glock_17");
     private static int drawnBefore;
+    private static int flashesDrawnBefore;
     private static int shotsBefore;
     private static final Quaternionf NORTH = new Quaternionf();
     private static Quaternionf rigOffRot = new Quaternionf();
@@ -255,7 +257,7 @@ public final class SelfTest {
 
     public static void register() {
         if (Boolean.getBoolean("taczvr.selftest")) {
-            MinecraftForge.EVENT_BUS.register(SelfTest.class);
+            NeoForge.EVENT_BUS.register(SelfTest.class);
         }
     }
 
@@ -296,13 +298,13 @@ public final class SelfTest {
                 new GameRules(), WorldDataConfiguration.DEFAULT);
         mc.execute(() -> mc.createWorldOpenFlows().createFreshLevel(name, settings, new WorldOptions(0L, false, false),
                 registries -> registries.registryOrThrow(Registries.WORLD_PRESET)
-                        .getHolderOrThrow(WorldPresets.FLAT).value().createWorldDimensions()));
+                        .getHolderOrThrow(WorldPresets.FLAT).value().createWorldDimensions(), null));
     }
 
     @SubscribeEvent
-    public static void onTick(TickEvent.ClientTickEvent event) {
+    public static void onTick(ClientTickEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();
-        if (event.phase != TickEvent.Phase.END || !started || mc.player == null || mc.level == null) {
+        if (!started || mc.player == null || mc.level == null) {
             return;
         }
         worldTicks++;
@@ -897,7 +899,7 @@ public final class SelfTest {
                 // your own scope on a bought gun comes back at the end
                 IGun iGun = IGun.getIGunOrNull(ak);
                 if (iGun != null) {
-                    iGun.installAttachment(ak, AttachmentItemBuilder.create().setId(ACOG).build());
+                    iGun.installAttachment(sp.registryAccess(), ak, AttachmentItemBuilder.create().setId(ACOG).build());
                 }
                 return new Object[]{bought, ZombieShop.points(sp), iGun != null && iGun.getGunId(ak).equals(AK)};
             });
@@ -1206,12 +1208,14 @@ public final class SelfTest {
             bulletPos = null;
             bulletVel = null;
             captureBullet = true;
+            flashesDrawnBefore = MuzzleFx.flashes;
             mc.setWindowActive(true);
             vrPress(VivecraftVRMod.INSTANCE.keyTeleport);
         });
         sleep(10);
         run(mc -> VivecraftVRMod.INSTANCE.keyTeleport.setDown(false));
         await("dual: left trigger fires the left pistol", 20, mc -> bulletPos != null, () -> "no bullet");
+        run(mc -> check("dual: the left pistol's muzzle flashes", MuzzleFx.flashes > flashesDrawnBefore, ""));
         sleep(3);
         run(mc -> {
             captureBullet = false;
@@ -1244,7 +1248,7 @@ public final class SelfTest {
         });
         // A reloads both
         run(mc -> server(sp -> {
-            sp.getInventory().add(AmmoItemBuilder.create().setId(new ResourceLocation("tacz:9mm")).setCount(40).build());
+            sp.getInventory().add(AmmoItemBuilder.create().setId(ResourceLocation.parse("tacz:9mm")).setCount(40).build());
             return null;
         }));
         run(mc -> vrPress(mc.options.keyUse));
@@ -1349,7 +1353,7 @@ public final class SelfTest {
      */
     private static void grenade() {
         run(mc -> check("grenade: item and recipe exist", server(sp -> sp.server.getRecipeManager()
-                .byKey(new ResourceLocation("taczvr:grenade")).isPresent()) && ModContent.GRENADE.isPresent(), ""));
+                .byKey(ResourceLocation.parse("taczvr:grenade")).isPresent()) && ModContent.GRENADE.isBound(), ""));
         // VR throw: hold A (pin pulled, fuse burning), swing the hand east and up, let go
         run(mc -> {
             VrCommon.testForceVr = true;
@@ -1755,7 +1759,7 @@ public final class SelfTest {
             other.yBodyRot = -90.0F;
             other.setItemInHand(InteractionHand.MAIN_HAND, GunItemBuilder.create().setId(AK).build());
             other.setId(REMOTE_ENTITY_ID);
-            mc.level.addPlayer(REMOTE_ENTITY_ID, other);
+            mc.level.addEntity(other);
             remote = other;
             remoteTwoHands = false;
         });
@@ -1828,8 +1832,8 @@ public final class SelfTest {
         // their laser attachment's beam
         run(mc -> {
             lasersBefore = VrGunRenderer.lasersDrawn;
-            remote.setItemInHand(InteractionHand.MAIN_HAND, GunItemBuilder.create().setId(new ResourceLocation("tacz:m4a1"))
-                    .putAttachment(AttachmentType.LASER, LASER).build());
+            remote.setItemInHand(InteractionHand.MAIN_HAND, GunItemBuilder.create().setId(ResourceLocation.parse("tacz:m4a1"))
+                    .putAttachment(AttachmentType.LASER, LASER).build(Minecraft.getInstance().level.registryAccess()));
         });
         sleep(4);
         run(mc -> {
@@ -1858,8 +1862,10 @@ public final class SelfTest {
             remoteTwoHands = false;
             RemoteGunEffects.testEvent(remote, remote.getMainHandItem(), false);
             check("remote: their shot shows a muzzle flash", RemoteGunEffects.muzzleFlashStart(remote) >= 0, "");
+            flashesDrawnBefore = MuzzleFx.flashes;
         });
         run(mc -> screenshot(mc, "taczvr_remote_fire.png"));
+        run(mc -> check("remote: the flash is at their gun's muzzle", MuzzleFx.flashes > flashesDrawnBefore, ""));
         sleep(20);
         run(mc -> {
             RemoteGunEffects.testEvent(remote, remote.getMainHandItem(), true);
@@ -1910,7 +1916,7 @@ public final class SelfTest {
      */
     private static void creativeTab() {
         run(mc -> {
-            CreativeModeTab tab = BuiltInRegistries.CREATIVE_MODE_TAB.get(new ResourceLocation("taczvr:main"));
+            CreativeModeTab tab = BuiltInRegistries.CREATIVE_MODE_TAB.get(ResourceLocation.parse("taczvr:main"));
             check("tab: registered with the logo icon", tab != null && tab.getIconItem().is(ModContent.LOGO.get()), "");
             CreativeModeTabs.tryRebuildTabContents(mc.player.connection.enabledFeatures(), true, mc.level.registryAccess());
             List<Item> items = tab == null ? List.of() : tab.getDisplayItems().stream().map(ItemStack::getItem).toList();
@@ -1922,7 +1928,7 @@ public final class SelfTest {
             boolean recipes = server(sp -> {
                 for (String id : new String[]{"flashbang", "smoke_grenade", "combat_knife", "medkit", "night_vision_goggles",
                         "blood_vision_goggles", "dual_vision_goggles", "grappling_hook"}) {
-                    if (sp.server.getRecipeManager().byKey(new ResourceLocation("taczvr", id)).isEmpty()) {
+                    if (sp.server.getRecipeManager().byKey(ResourceLocation.fromNamespaceAndPath("taczvr", id)).isEmpty()) {
                         return false;
                     }
                 }
@@ -1933,7 +1939,7 @@ public final class SelfTest {
         });
         await("tab: creative for the inventory", 20, mc -> mc.gameMode.hasInfiniteItems(), () -> "");
         run(mc -> {
-            CreativeModeTab tab = BuiltInRegistries.CREATIVE_MODE_TAB.get(new ResourceLocation("taczvr:main"));
+            CreativeModeTab tab = BuiltInRegistries.CREATIVE_MODE_TAB.get(ResourceLocation.parse("taczvr:main"));
             mc.options.hideGui = false;
             CreativeModeInventoryScreen screen = new CreativeModeInventoryScreen(mc.player, mc.player.connection.enabledFeatures(), true);
             mc.setScreen(screen);
@@ -2188,8 +2194,8 @@ public final class SelfTest {
         });
         await("night vision: the key turns it off", 20, mc -> !server(sp -> sp.hasEffect(MobEffects.NIGHT_VISION)) && !ScreenEffects.nightVisionOn(),
                 () -> "presses " + (ClientKeys.presses - pressesBefore) + ", key " + ClientKeys.NIGHT_VISION.getKey()
-                        + ", client head " + Minecraft.getInstance().player.getItemBySlot(EquipmentSlot.HEAD).getTag()
-                        + ", server " + server(sp -> sp.getItemBySlot(EquipmentSlot.HEAD).getTag() + " effect " + sp.hasEffect(MobEffects.NIGHT_VISION)));
+                        + ", client head " + Minecraft.getInstance().player.getItemBySlot(EquipmentSlot.HEAD).getComponents().get(net.minecraft.core.component.DataComponents.CUSTOM_DATA)
+                        + ", server " + server(sp -> sp.getItemBySlot(EquipmentSlot.HEAD).getComponents().get(net.minecraft.core.component.DataComponents.CUSTOM_DATA) + " effect " + sp.hasEffect(MobEffects.NIGHT_VISION)));
         sleep(3);
         run(mc -> {
             screenshot(mc, "taczvr_night_vision_off.png");
@@ -2433,13 +2439,13 @@ public final class SelfTest {
                 // the other way round, with the night vision switched off
                 sp.setItemSlot(EquipmentSlot.HEAD, new ItemStack(ModContent.BLOOD_VISION_GOGGLES.get()));
                 ItemStack off = new ItemStack(ModContent.NIGHT_VISION_GOGGLES.get());
-                off.getOrCreateTag().putBoolean("Off", true);
+                StackTag.update(off, tag -> tag.putBoolean("Off", true));
                 sp.inventoryMenu.setCarried(off);
                 sp.inventoryMenu.clicked(InventoryMenu.ARMOR_SLOT_START, 0, ClickType.PICKUP, sp);
                 ItemStack head = sp.getItemBySlot(EquipmentSlot.HEAD);
                 Object[] out = {first, firstUsed, head.getItem(), sp.inventoryMenu.getCarried().isEmpty(), NightVisionItem.isOn(head)};
                 // on again for the rest
-                head.getOrCreateTag().putBoolean("Off", false);
+                StackTag.update(head, tag -> tag.putBoolean("Off", false));
                 sp.inventoryMenu.broadcastChanges();
                 return out;
             });
@@ -2514,7 +2520,7 @@ public final class SelfTest {
      * the inventory, again lets go, use at the ground still puts the creature down. Only when Carry On is there.
      */
     private static void carryHook() {
-        if (!net.minecraftforge.fml.ModList.get().isLoaded("carryon")) {
+        if (!net.neoforged.fml.ModList.get().isLoaded("carryon")) {
             log("Carry On not loaded: the grappling hook while carrying isn't tested");
             return;
         }
@@ -2542,6 +2548,10 @@ public final class SelfTest {
         run(mc -> {
             try {
                 carryKey[0] = (KeyMapping) Class.forName("tschipp.carryon.client.keybinds.CarryOnKeybinds").getField("carryKey").get(null);
+                // on NeoForge the carry key isn't bound to shift, Carry On goes by sneaking itself then
+                if (carryKey[0].isUnbound()) {
+                    carryKey[0] = mc.options.keyShift;
+                }
                 carryKey[0].setDown(true);
             } catch (ReflectiveOperationException e) {
                 log("carry on key: %s", e);
@@ -2631,7 +2641,7 @@ public final class SelfTest {
      * (-Prundir=run-nullvr) the HUD panel is read back: see-through with the fix, black without it.
      */
     private static void enhancedVisuals() {
-        if (!net.minecraftforge.fml.ModList.get().isLoaded("enhancedvisuals")) {
+        if (!net.neoforged.fml.ModList.get().isLoaded("enhancedvisuals")) {
             log("EnhancedVisuals not loaded: its VR fix isn't tested");
             return;
         }
@@ -2728,8 +2738,8 @@ public final class SelfTest {
      * Measures the HUD as it's just been drawn, after everything else drawing on it (EnhancedVisuals too). In VR that's
      * Vivecraft's HUD panel.
      */
-    @SubscribeEvent(priority = net.minecraftforge.eventbus.api.EventPriority.LOWEST)
-    public static void onGuiDrawn(net.minecraftforge.client.event.RenderGuiEvent.Post event) {
+    @SubscribeEvent(priority = net.neoforged.bus.api.EventPriority.LOWEST)
+    public static void onGuiDrawn(net.neoforged.neoforge.client.event.RenderGuiEvent.Post event) {
         guiEvents++;
         if (!captureGui || !realVr()) {
             return;
@@ -2835,13 +2845,13 @@ public final class SelfTest {
             give(InteractionHand.OFF_HAND, ItemStack.EMPTY);
             give(InteractionHand.MAIN_HAND, GunItemBuilder.create().setId(AK).setAmmoCount(30).setAmmoInBarrel(true).build());
             nullVrHands(false);
-            log("shader look: shader pack %s", com.tacz.guns.compat.oculus.OculusCompat.isUsingRenderPack() ? "on" : "off");
+            log("shader look: shader pack %s", com.tacz.guns.compat.iris.IrisCompat.isUsingRenderPack() ? "on" : "off");
         });
         // the pack compiles its programs on the first frames
         sleep(60);
         run(mc -> eyeShot(mc, "ak"));
         run(mc -> give(InteractionHand.MAIN_HAND, GunItemBuilder.create().setId(AK).setAmmoCount(30).setAmmoInBarrel(true)
-                .putAttachment(AttachmentType.SCOPE, ACOG).build()));
+                .putAttachment(AttachmentType.SCOPE, ACOG).build(Minecraft.getInstance().level.registryAccess())));
         sleep(30);
         for (int i = 0; i < 6; i++) {
             run(PortScopeEye::moveEyepiece);
@@ -2866,7 +2876,7 @@ public final class SelfTest {
     }
 
     private static void eyeShot(Minecraft mc, String what, com.mojang.blaze3d.pipeline.RenderTarget target) {
-        String name = "taczvr_shaders_" + (com.tacz.guns.compat.oculus.OculusCompat.isUsingRenderPack() ? "pack" : "nopack")
+        String name = "taczvr_shaders_" + (com.tacz.guns.compat.iris.IrisCompat.isUsingRenderPack() ? "pack" : "nopack")
                 + "_" + what + ".png";
         Screenshot.grab(mc.gameDirectory, name, target, message -> log("%s: %s", name, message.getString()));
     }
@@ -2897,11 +2907,11 @@ public final class SelfTest {
      * controller is moved in front of the eyes pointing left, so the hand is seen from its side, then put back.
      */
     private static void lrHandLook() {
-        if (!realVr() || !net.minecraftforge.fml.ModList.get().isLoaded("lrtactical")) {
+        if (!realVr() || !net.neoforged.fml.ModList.get().isLoaded("lrtactical")) {
             log("LesRaisins hand look: needs Vivecraft really in VR and LesRaisins");
             return;
         }
-        boolean delta = net.minecraftforge.fml.ModList.get().isLoaded("delta_wt");
+        boolean delta = net.neoforged.fml.ModList.get().isLoaded("delta_wt");
         String[][] items = {{"melee", "MeleeWeaponId", "dagger"}, {"melee", "MeleeWeaponId", "karambit"},
                 {"melee", "MeleeWeaponId", "baseball_bat"}, {"throwable", "ThrowableId", "m67"},
                 {"consumable", "ConsumableId", "ai2"}, {"melee", "MeleeWeaponId", "delta_wt:silencefd"},
@@ -2940,11 +2950,11 @@ public final class SelfTest {
      * own swing off, the pig ahead hit by LesRaisins' attack.
      */
     private static void lrSwingNullVr() {
-        if (!realVr() || !net.minecraftforge.fml.ModList.get().isLoaded("lrtactical")) {
+        if (!realVr() || !net.neoforged.fml.ModList.get().isLoaded("lrtactical")) {
             log("LesRaisins swing in NullVR: needs Vivecraft really in VR and LesRaisins");
             return;
         }
-        String knife = net.minecraftforge.fml.ModList.get().isLoaded("delta_wt") ? "delta_wt:mercy" : "dagger";
+        String knife = net.neoforged.fml.ModList.get().isLoaded("delta_wt") ? "delta_wt:mercy" : "dagger";
         org.joml.Vector3f[][] at = new org.joml.Vector3f[1][];
         run(mc -> {
             VrCommon.testForceVr = false;
@@ -3158,12 +3168,15 @@ public final class SelfTest {
         run(mc -> {
             check("hook: a wall 150 blocks away is past 6 chunks of render distance", GrappleClient.anchor() == null
                     && server(sp -> GrappleEntity.of(sp) == null || !GrappleEntity.of(sp).isAnchored()), "");
-            mc.player.connection.sendCommand("fill -3 -60 -150 3 -25 -150 minecraft:air");
             mc.options.renderDistance().set(18);
         });
         await("hook: 18 chunks of render distance load", 400, mc -> server(sp -> GrappleEntity.reach(sp) == 288.0
                 && sp.level().hasChunkAt(new BlockPos(0, -60, -250))), () -> "reach " + server(sp -> GrappleEntity.reach(sp)));
-        run(mc -> mc.player.connection.sendCommand("fill -3 -60 -250 3 -25 -250 minecraft:stone"));
+        run(mc -> {
+            // the near wall only goes now: on 1.21 its chunk was already unloaded at 6 chunks of render distance
+            mc.player.connection.sendCommand("fill -3 -60 -150 3 -25 -150 minecraft:air");
+            mc.player.connection.sendCommand("fill -3 -60 -250 3 -25 -250 minecraft:stone");
+        });
         sleep(10);
         run(mc -> vrPress(mc.options.keyUse));
         sleep(2);
@@ -3213,7 +3226,7 @@ public final class SelfTest {
      * away who carries a radio, through Simple Voice Chat.
      */
     private static void radio() {
-        if (!net.minecraftforge.fml.ModList.get().isLoaded("voicechat")) {
+        if (!net.neoforged.fml.ModList.get().isLoaded("voicechat")) {
             run(mc -> log("radio: Simple Voice Chat not installed, skipped"));
             return;
         }
@@ -3329,7 +3342,7 @@ public final class SelfTest {
      */
     private static void models3d() {
         run(mc -> {
-            for (RegistryObject<Item> item : List.of(ModContent.GRENADE, ModContent.FLASHBANG, ModContent.SMOKE_GRENADE,
+            for (DeferredHolder<Item, Item> item : List.of(ModContent.GRENADE, ModContent.FLASHBANG, ModContent.SMOKE_GRENADE,
                     ModContent.COMBAT_KNIFE, ModContent.MEDKIT, ModContent.GRAPPLING_HOOK, ModContent.RADIO)) {
                 ItemStack stack = new ItemStack(item.get());
                 BakedModel model = mc.getItemRenderer().getModel(stack, mc.level, null, 0);
@@ -3376,7 +3389,7 @@ public final class SelfTest {
         sleep(10);
         run(mc -> screenshot(mc, "taczvr_3d_stand_close.png"));
         // in your own hand (not first after a TACZ gun, TACZ hides the hand while putting the gun away)
-        for (RegistryObject<Item> item : List.of(ModContent.MEDKIT, ModContent.COMBAT_KNIFE, ModContent.GRENADE, ModContent.RADIO,
+        for (DeferredHolder<Item, Item> item : List.of(ModContent.MEDKIT, ModContent.COMBAT_KNIFE, ModContent.GRENADE, ModContent.RADIO,
                 ModContent.GRAPPLING_HOOK)) {
             run(mc -> {
                 mc.options.hideGui = false;
@@ -3445,7 +3458,7 @@ public final class SelfTest {
             skippedBefore = VrGunRenderer.handsSkipped;
             try {
                 // outside VR this would crash on the missing VR data if our HEAD cancel didn't stop it
-                VRArmHelper.renderVRHand_Main(new PoseStack(), 0.0F);
+                VRArmHelper.renderVRHand_Main(0.0F);
                 check("Vivecraft renderVRHand_Main cancelled by the mixin", VrGunRenderer.handsSkipped == skippedBefore + 1,
                         "skip counter " + skippedBefore + " -> " + VrGunRenderer.handsSkipped);
             } catch (Throwable t) {
@@ -3469,7 +3482,7 @@ public final class SelfTest {
             check("Vivecraft's hands on: hand on the gun again", VrGunRenderer.drawsGunHands(mc.player), "");
             StringBuilder modes = new StringBuilder(TaczVRCommands.handsMode());
             for (int i = 0; i < 3; i++) {
-                net.minecraftforge.client.ClientCommandHandler.runCommand("taczvr hands");
+                net.neoforged.neoforge.client.ClientCommandHandler.runCommand("taczvr hands");
                 modes.append(" > ").append(TaczVRCommands.handsMode());
             }
             check("/taczvr hands: on gun > vivecraft > none > on gun", "on gun > vivecraft > none > on gun".contentEquals(modes),
@@ -3552,7 +3565,7 @@ public final class SelfTest {
             other.setMainArm(HumanoidArm.LEFT);
             other.setItemInHand(InteractionHand.MAIN_HAND, GunItemBuilder.create().setId(AK).build());
             other.setId(REMOTE_ENTITY_ID - 1);
-            mc.level.addPlayer(REMOTE_ENTITY_ID - 1, other);
+            mc.level.addEntity(other);
             lefty = other;
             mc.options.hideGui = true;
         });
@@ -3622,6 +3635,7 @@ public final class SelfTest {
             bulletPos = null;
             bulletVel = null;
             captureBullet = true;
+            flashesDrawnBefore = MuzzleFx.flashes;
             // Vivecraft reports the window active while in VR, TACZ only shoots in an active window
             mc.setWindowActive(true);
             grabMouse(mc);
@@ -3630,6 +3644,7 @@ public final class SelfTest {
         sleep(2);
         run(mc -> mc.options.keyAttack.setDown(false));
         await("trigger: a bullet was fired", 20, mc -> bulletPos != null, () -> "none");
+        run(mc -> check("trigger: the VR gun's muzzle flashes", MuzzleFx.flashes > flashesDrawnBefore, ""));
         run(mc -> {
             captureBullet = false;
             Vec3 pos = bulletPos;
@@ -3967,7 +3982,7 @@ public final class SelfTest {
     }
 
     private static ItemStack pocketGun(String id, int ammo) {
-        return GunItemBuilder.create().setId(new ResourceLocation("tacz", id)).setAmmoCount(ammo).setAmmoInBarrel(false).build();
+        return GunItemBuilder.create().setId(ResourceLocation.fromNamespaceAndPath("tacz", id)).setAmmoCount(ammo).setAmmoInBarrel(false).build();
     }
 
     /**
@@ -4043,7 +4058,7 @@ public final class SelfTest {
         await("pocket: M4 in hand", 40, mc -> VrGunController.lastPose() != null && clientAmmo(mc) == 0
                 && MagazineHandler.appliesTo(mc.player.getMainHandItem()), () -> "");
         run(mc -> server(sp -> {
-            ResourceLocation ammo = TimelessAPI.getCommonGunIndex(new ResourceLocation("tacz:m4a1")).map(CommonGunIndex::getGunData)
+            ResourceLocation ammo = TimelessAPI.getCommonGunIndex(ResourceLocation.parse("tacz:m4a1")).map(CommonGunIndex::getGunData)
                     .map(data -> data.getAmmoId()).orElseThrow();
             sp.getInventory().setItem(5, AmmoItemBuilder.create().setId(ammo).setCount(40).build());
             sp.inventoryMenu.broadcastChanges();
@@ -4081,7 +4096,7 @@ public final class SelfTest {
             // a revolver takes rounds, one by one
             give(InteractionHand.MAIN_HAND, pocketGun("rhino357", 0));
             server(sp -> {
-                ResourceLocation ammo = TimelessAPI.getCommonGunIndex(new ResourceLocation("tacz:rhino357")).map(CommonGunIndex::getGunData)
+                ResourceLocation ammo = TimelessAPI.getCommonGunIndex(ResourceLocation.parse("tacz:rhino357")).map(CommonGunIndex::getGunData)
                         .map(data -> data.getAmmoId()).orElseThrow();
                 sp.getInventory().setItem(5, AmmoItemBuilder.create().setId(ammo).setCount(12).build());
                 sp.inventoryMenu.broadcastChanges();
@@ -4179,7 +4194,14 @@ public final class SelfTest {
         run(mc -> {
             // not an op: looking is fine, changing isn't
             var plain = mc.getSingleplayerServer().createCommandSourceStack().withPermission(0).withSuppressedOutput();
-            int listed = mc.getSingleplayerServer().submit(() -> mc.getSingleplayerServer().getCommands().performPrefixedCommand(plain, "taczvr server")).join();
+            // performPrefixedCommand doesn't return the result any more
+            int listed = mc.getSingleplayerServer().submit(() -> {
+                try {
+                    return mc.getSingleplayerServer().getCommands().getDispatcher().execute("taczvr server", plain);
+                } catch (com.mojang.brigadier.exceptions.CommandSyntaxException e) {
+                    return -1;
+                }
+            }).join();
             mc.getSingleplayerServer().submit(() -> mc.getSingleplayerServer().getCommands().performPrefixedCommand(plain, "taczvr server muzzleLight off")).join();
             check("commands: anyone can list the server's settings", listed > 5, "" + listed);
             check("commands: only ops change them", TaczVRConfig.COMMON.muzzleLight.get(), "");
@@ -4298,6 +4320,9 @@ public final class SelfTest {
         run(mc -> check("mount: highlight gone with the hand away", AttachmentModule.hoverPoint() == null, ""));
         // aim down the scope: sight line through the eye
         run(mc -> {
+            // TACZ stops aiming every tick while the window isn't active, which it isn't when the focus went elsewhere
+            mc.setWindowActive(true);
+            grabMouse(mc);
             GunPoseSolver.Pose pose = VrGunController.lastPose();
             Vec3 target = eye().add(0.0, 0.0, -0.1);
             Vec3 delta = target.subtract(pose.origin.x, pose.origin.y, pose.origin.z);
@@ -4626,7 +4651,7 @@ public final class SelfTest {
             if (pose == null) {
                 continue;
             }
-            VrGunRenderer.drawPose(mc, pose, stack, poseStack, cam, event.getPartialTick(), false, null, mc.player);
+            VrGunRenderer.drawPose(mc, pose, stack, poseStack, cam, event.getPartialTick().getGameTimeDeltaPartialTick(false), false, null, mc.player);
             Vector3f x = pointing.transform(new Vector3f(1, 0, 0));
             Vector3f y = pointing.transform(new Vector3f(0, 1, 0));
             Vector3f z = pointing.transform(new Vector3f(0, 0, -1));
@@ -4660,10 +4685,10 @@ public final class SelfTest {
     }
 
     private static ItemStack lrItem(String type, String tag, String id) {
-        net.minecraft.world.item.Item item = net.minecraftforge.registries.ForgeRegistries.ITEMS.getValue(new ResourceLocation("lrtactical", type));
+        net.minecraft.world.item.Item item = net.minecraft.core.registries.BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath("lrtactical", type));
         ItemStack stack = new ItemStack(item);
         // a pack's own items carry their namespace already (delta_wt:mercy)
-        stack.getOrCreateTag().putString(tag, id.contains(":") ? id : "lrtactical:" + id);
+        StackTag.update(stack, data -> data.putString(tag, id.contains(":") ? id : "lrtactical:" + id));
         return stack;
     }
 
@@ -4672,11 +4697,11 @@ public final class SelfTest {
      * one (DeltaForce's Mercy hits x1.5 with it), a slow move does nothing, and the trigger attacks too.
      */
     private static void lrMelee() {
-        if (!net.minecraftforge.fml.ModList.get().isLoaded("lrtactical")) {
+        if (!net.neoforged.fml.ModList.get().isLoaded("lrtactical")) {
             run(mc -> log("LesRaisins not installed, VR melee skipped"));
             return;
         }
-        boolean delta = net.minecraftforge.fml.ModList.get().isLoaded("delta_wt");
+        boolean delta = net.neoforged.fml.ModList.get().isLoaded("delta_wt");
         String knife = delta ? "delta_wt:mercy" : "dagger";
         // the hand a bit low and to the right, the blade tilted down at a pig 1.4 m ahead
         Quaternionf down = new Quaternionf().rotationX((float) Math.toRadians(-35.0));
@@ -4782,7 +4807,7 @@ public final class SelfTest {
      * hand rendering, so in VR we draw them at the controller. Flat screen stays LesRaisins' own.
      */
     private static void lesRaisins() {
-        if (!net.minecraftforge.fml.ModList.get().isLoaded("lrtactical")) {
+        if (!net.neoforged.fml.ModList.get().isLoaded("lrtactical")) {
             run(mc -> log("LesRaisins not installed, skipped"));
             return;
         }
@@ -4835,7 +4860,7 @@ public final class SelfTest {
             run(mc -> screenshot(mc, "taczvr_lr_vr_" + item[2] + ".png"));
         }
         // DeltaForce Melee Pack: its knives are LesRaisins melee items from a pack, asked for on CurseForge
-        if (net.minecraftforge.fml.ModList.get().isLoaded("delta_wt")) {
+        if (net.neoforged.fml.ModList.get().isLoaded("delta_wt")) {
             for (String knife : new String[]{"cobra_vanguard", "mercy", "annihil", "quenching", "treasure_kn"}) {
                 run(mc -> {
                     give(InteractionHand.MAIN_HAND, lrItem("melee", "MeleeWeaponId", "delta_wt:" + knife));
@@ -4864,7 +4889,7 @@ public final class SelfTest {
             other.setItemInHand(InteractionHand.MAIN_HAND, lrItem("melee", "MeleeWeaponId", "dagger"));
             other.setItemInHand(InteractionHand.OFF_HAND, lrItem("throwable", "ThrowableId", "m67"));
             other.setId(REMOTE_ENTITY_ID - 2);
-            mc.level.addPlayer(REMOTE_ENTITY_ID - 2, other);
+            mc.level.addEntity(other);
             mc.options.hideGui = true;
         });
         sleep(10);
@@ -4894,8 +4919,8 @@ public final class SelfTest {
                 Inventory inv = sp.getInventory();
                 inv.setItem(0, GunItemBuilder.create().setId(AK).setAmmoCount(30).build());
                 inv.setItem(3, GunItemBuilder.create().setId(GLOCK).build());
-                inv.setItem(5, GunItemBuilder.create().setId(new ResourceLocation("tacz:m4a1")).build());
-                inv.setItem(20, GunItemBuilder.create().setId(new ResourceLocation("tacz:scar_l")).build());
+                inv.setItem(5, GunItemBuilder.create().setId(ResourceLocation.parse("tacz:m4a1")).build());
+                inv.setItem(20, GunItemBuilder.create().setId(ResourceLocation.parse("tacz:scar_l")).build());
                 inv.selected = 0;
                 sp.connection.send(new ClientboundSetCarriedItemPacket(0));
                 sp.setItemInHand(InteractionHand.OFF_HAND, AttachmentItemBuilder.create().setId(ACOG).build());
@@ -4910,7 +4935,7 @@ public final class SelfTest {
         run(mc -> {
             String text = hintText(InteractionHand.OFF_HAND);
             log("hint: %s", text);
-            String m4 = GunItemBuilder.create().setId(new ResourceLocation("tacz:m4a1")).build().getHoverName().getString();
+            String m4 = GunItemBuilder.create().setId(ResourceLocation.parse("tacz:m4a1")).build().getHoverName().getString();
             String glock = GunItemBuilder.create().setId(GLOCK).build().getHoverName().getString();
             check("hint: it fits the gun in your hand", text.contains(Component.translatable("taczvr.hint.held_fits").getString()), text);
             check("hint: lists the guns it fits, with their slot", text.contains(m4 + " (6)") && text.contains("(" + Component.translatable("taczvr.hint.bag").getString() + ")"), text);
@@ -4918,7 +4943,7 @@ public final class SelfTest {
             check("hint: drawn over the hand", AttachmentHint.drawn > 0, "");
             screenshot(mc, "taczvr_attachment_hint.png");
             server(sp -> {
-                sp.setItemInHand(InteractionHand.OFF_HAND, AttachmentItemBuilder.create().setId(new ResourceLocation("tacz:deagle_golden_long_barrel")).build());
+                sp.setItemInHand(InteractionHand.OFF_HAND, AttachmentItemBuilder.create().setId(ResourceLocation.parse("tacz:deagle_golden_long_barrel")).build());
                 sp.inventoryMenu.broadcastChanges();
                 return null;
             });
@@ -4945,8 +4970,8 @@ public final class SelfTest {
         run(mc -> check("hint: gone with the part put away", AttachmentHint.lines(InteractionHand.OFF_HAND).isEmpty(), ""));
     }
 
-    private static final ResourceLocation DEAGLE_GOLDEN = new ResourceLocation("tacz:deagle_golden");
-    private static final ResourceLocation CONTENDER = new ResourceLocation("tacz:scope_contender");
+    private static final ResourceLocation DEAGLE_GOLDEN = ResourceLocation.parse("tacz:deagle_golden");
+    private static final ResourceLocation CONTENDER = ResourceLocation.parse("tacz:scope_contender");
 
     /**
      * The golden Deagle with its pistol scope (long eye relief): held close and at arm's length.
@@ -4954,7 +4979,7 @@ public final class SelfTest {
     private static void pistolScope() {
         run(mc -> {
             give(InteractionHand.MAIN_HAND, GunItemBuilder.create().setId(DEAGLE_GOLDEN).setAmmoCount(9).setAmmoInBarrel(true)
-                    .putAttachment(AttachmentType.SCOPE, CONTENDER).build());
+                    .putAttachment(AttachmentType.SCOPE, CONTENDER).build(Minecraft.getInstance().level.registryAccess()));
             restPose();
         });
         sleep(10);
@@ -5141,11 +5166,11 @@ public final class SelfTest {
         });
     }
     private static int standInTexture(Minecraft mc) {
-        return mc.getTextureManager().getTexture(new ResourceLocation("textures/block/diamond_block.png")).getId();
+        return mc.getTextureManager().getTexture(ResourceLocation.parse("textures/block/diamond_block.png")).getId();
     }
 
     private static ItemStack scopedAk() {
-        return GunItemBuilder.create().setId(AK).putAttachment(AttachmentType.SCOPE, ACOG).build();
+        return GunItemBuilder.create().setId(AK).putAttachment(AttachmentType.SCOPE, ACOG).build(Minecraft.getInstance().level.registryAccess());
     }
 
     // --- static checks ---
@@ -5188,7 +5213,7 @@ public final class SelfTest {
 
     private static void poseMath(String gunId) {
         try {
-            ItemStack stack = GunItemBuilder.create().setId(new ResourceLocation(gunId)).build();
+            ItemStack stack = GunItemBuilder.create().setId(ResourceLocation.parse(gunId)).build();
             // controller at the origin, pointing at -Z (north), no roll
             FakePose oneHand = new FakePose(Vec3.ZERO, new Quaternionf(), null);
             GunPoseSolver.Pose pose = GunPoseSolver.solve(FAKE_PLAYER, stack, oneHand, Vec3.ZERO, 1.0F, 0.0F, 0.0F);

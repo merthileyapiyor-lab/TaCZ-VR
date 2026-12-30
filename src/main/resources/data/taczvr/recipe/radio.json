@@ -8,5 +8,5 @@
     "R": {"item": "minecraft:redstone"},
     "I": {"item": "minecraft:iron_ingot"}
   },
-  "result": {"item": "taczvr:radio"}
+  "result": {"id": "taczvr:radio"}
 }

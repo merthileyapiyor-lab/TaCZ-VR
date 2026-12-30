@@ -6,11 +6,10 @@ import com.taczvr.client.interact.BackDrawModule;
 import com.taczvr.client.interact.HandoffModule;
 import com.taczvr.client.interact.MagazineModule;
 import com.taczvr.client.interact.NightVisionModule;
-import net.minecraftforge.eventbus.api.IEventBus;
+import net.neoforged.bus.api.IEventBus;
 import com.taczvr.content.ModContent;
-import net.minecraftforge.client.event.EntityRenderersEvent;
-import net.minecraftforge.common.MinecraftForge;
-import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
+import net.neoforged.neoforge.client.event.EntityRenderersEvent;
+import net.neoforged.neoforge.common.NeoForge;
 import com.taczvr.vr.VrBackends;
 
 import java.util.List;
@@ -24,29 +23,28 @@ public final class ClientSetup {
     private ClientSetup() {
     }
 
-    public static void init() {
-        MinecraftForge.EVENT_BUS.register(VrGunController.class);
-        MinecraftForge.EVENT_BUS.register(VrGunRenderer.class);
-        MinecraftForge.EVENT_BUS.register(RemoteGunEffects.class);
-        MinecraftForge.EVENT_BUS.register(HitFeedback.class);
-        MinecraftForge.EVENT_BUS.register(ClientAssist.class);
-        MinecraftForge.EVENT_BUS.register(GameMenu.class);
-        MinecraftForge.EVENT_BUS.register(GunEcho.class);
-        MinecraftForge.EVENT_BUS.register(HighFive.class);
-        MinecraftForge.EVENT_BUS.register(OffhandGun.class);
-        MinecraftForge.EVENT_BUS.register(ScreenEffects.class);
-        MinecraftForge.EVENT_BUS.register(BloodVision.class);
-        MinecraftForge.EVENT_BUS.register(HandTools.class);
-        MinecraftForge.EVENT_BUS.register(GrappleClient.class);
-        MinecraftForge.EVENT_BUS.register(ClientKeys.class);
-        MinecraftForge.EVENT_BUS.register(ShopScreen.class);
-        MinecraftForge.EVENT_BUS.register(BulletWhiz.class);
-        MinecraftForge.EVENT_BUS.register(LrTacticalVr.class);
-        MinecraftForge.EVENT_BUS.register(LrMeleeVr.class);
-        MinecraftForge.EVENT_BUS.register(AttachmentHint.class);
-        MinecraftForge.EVENT_BUS.register(ReloadQuestion.class);
-        MinecraftForge.EVENT_BUS.addListener(TaczVRCommands::register);
-        IEventBus modBus = FMLJavaModLoadingContext.get().getModEventBus();
+    public static void init(IEventBus modBus) {
+        NeoForge.EVENT_BUS.register(VrGunController.class);
+        NeoForge.EVENT_BUS.register(VrGunRenderer.class);
+        NeoForge.EVENT_BUS.register(RemoteGunEffects.class);
+        NeoForge.EVENT_BUS.register(HitFeedback.class);
+        NeoForge.EVENT_BUS.register(ClientAssist.class);
+        NeoForge.EVENT_BUS.register(GameMenu.class);
+        NeoForge.EVENT_BUS.register(GunEcho.class);
+        NeoForge.EVENT_BUS.register(HighFive.class);
+        NeoForge.EVENT_BUS.register(OffhandGun.class);
+        NeoForge.EVENT_BUS.register(ScreenEffects.class);
+        NeoForge.EVENT_BUS.register(BloodVision.class);
+        NeoForge.EVENT_BUS.register(HandTools.class);
+        NeoForge.EVENT_BUS.register(GrappleClient.class);
+        NeoForge.EVENT_BUS.register(ClientKeys.class);
+        NeoForge.EVENT_BUS.register(ShopScreen.class);
+        NeoForge.EVENT_BUS.register(BulletWhiz.class);
+        NeoForge.EVENT_BUS.register(LrTacticalVr.class);
+        NeoForge.EVENT_BUS.register(LrMeleeVr.class);
+        NeoForge.EVENT_BUS.register(AttachmentHint.class);
+        NeoForge.EVENT_BUS.register(ReloadQuestion.class);
+        NeoForge.EVENT_BUS.addListener(TaczVRCommands::register);
         modBus.addListener(ClientSetup::onRegisterRenderers);
         modBus.addListener(ScreenEffects::onRegisterOverlays);
         modBus.addListener(ClientKeys::onRegisterKeys);

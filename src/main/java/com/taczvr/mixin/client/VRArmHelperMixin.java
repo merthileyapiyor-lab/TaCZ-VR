@@ -23,7 +23,7 @@ import org.vivecraft.client_vr.render.helpers.VRArmHelper;
 public abstract class VRArmHelperMixin {
 
     @Inject(method = "renderVRHand_Main", at = @At("HEAD"), cancellable = true)
-    private static void taczvr$handOnGun(PoseStack poseStack, float partialTick, CallbackInfo ci) {
+    private static void taczvr$handOnGun(float partialTick, CallbackInfo ci) {
         if (VrGunRenderer.hidesFirstPersonHand(InteractionHand.MAIN_HAND)) {
             ci.cancel();
         }

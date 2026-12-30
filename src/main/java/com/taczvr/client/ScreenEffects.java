@@ -5,23 +5,24 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.BufferUploader;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
-import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.blaze3d.vertex.VertexSorting;
 import com.taczvr.TaczVR;
 import com.taczvr.content.NightVisionItem;
+import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.EquipmentSlot;
-import net.minecraftforge.client.event.RegisterGuiOverlaysEvent;
-import net.minecraftforge.client.event.RenderLevelStageEvent;
-import net.minecraftforge.client.gui.overlay.ForgeGui;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
+import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
+import net.neoforged.bus.api.SubscribeEvent;
 import org.joml.Matrix4f;
+import org.joml.Matrix4fStack;
 
 /**
  * What flashbangs and goggles do to your picture: a white flash that fades (over the whole screen flat, over each
@@ -74,14 +75,14 @@ public final class ScreenEffects {
         return mc.player != null && NightVisionItem.isOn(mc.player.getItemBySlot(EquipmentSlot.HEAD));
     }
 
-    public static void onRegisterOverlays(RegisterGuiOverlaysEvent event) {
-        event.registerAboveAll(TaczVR.MOD_ID + "_flash", ScreenEffects::renderGui);
+    public static void onRegisterOverlays(RegisterGuiLayersEvent event) {
+        event.registerAboveAll(ResourceLocation.fromNamespaceAndPath(TaczVR.MOD_ID, TaczVR.MOD_ID + "_flash"), ScreenEffects::renderGui);
     }
 
-    private static void renderGui(ForgeGui gui, GuiGraphics graphics, float partialTick, int width, int height) {
-        float alpha = VrClient.isVRActive() ? 0.0F : flashAlpha(partialTick);
+    private static void renderGui(GuiGraphics graphics, DeltaTracker deltaTracker) {
+        float alpha = VrClient.isVRActive() ? 0.0F : flashAlpha(deltaTracker.getGameTimeDeltaPartialTick(false));
         if (alpha > 0.0F) {
-            graphics.fill(0, 0, width, height, ((int) (alpha * 255.0F) << 24) | 0xFFFFFF);
+            graphics.fill(0, 0, graphics.guiWidth(), graphics.guiHeight(), ((int) (alpha * 255.0F) << 24) | 0xFFFFFF);
             flashFramesFlat++;
         }
     }
@@ -101,7 +102,7 @@ public final class ScreenEffects {
             nightVisionFrames++;
         }
         BloodVision.render(event);
-        float alpha = VrClient.isVRActive() ? flashAlpha(event.getPartialTick()) : 0.0F;
+        float alpha = VrClient.isVRActive() ? flashAlpha(event.getPartialTick().getGameTimeDeltaPartialTick(false)) : 0.0F;
         if (alpha > 0.0F) {
             RenderSystem.defaultBlendFunc();
             fullscreen(1.0F, 1.0F, 1.0F, alpha);
@@ -116,27 +117,26 @@ public final class ScreenEffects {
         Matrix4f projection = RenderSystem.getProjectionMatrix();
         VertexSorting sorting = RenderSystem.getVertexSorting();
         RenderSystem.setProjectionMatrix(new Matrix4f(), VertexSorting.ORTHOGRAPHIC_Z);
-        PoseStack modelView = RenderSystem.getModelViewStack();
-        modelView.pushPose();
-        modelView.setIdentity();
+        Matrix4fStack modelView = RenderSystem.getModelViewStack();
+        modelView.pushMatrix();
+        modelView.identity();
         RenderSystem.applyModelViewMatrix();
         RenderSystem.disableDepthTest();
         RenderSystem.depthMask(false);
         RenderSystem.disableCull();
         RenderSystem.enableBlend();
         RenderSystem.setShader(GameRenderer::getPositionColorShader);
-        BufferBuilder buffer = Tesselator.getInstance().getBuilder();
-        buffer.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
-        buffer.vertex(-1.0F, -1.0F, 0.0F).color(r, g, b, a).endVertex();
-        buffer.vertex(1.0F, -1.0F, 0.0F).color(r, g, b, a).endVertex();
-        buffer.vertex(1.0F, 1.0F, 0.0F).color(r, g, b, a).endVertex();
-        buffer.vertex(-1.0F, 1.0F, 0.0F).color(r, g, b, a).endVertex();
-        BufferUploader.drawWithShader(buffer.end());
+        BufferBuilder buffer = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+        buffer.addVertex(-1.0F, -1.0F, 0.0F).setColor(r, g, b, a);
+        buffer.addVertex(1.0F, -1.0F, 0.0F).setColor(r, g, b, a);
+        buffer.addVertex(1.0F, 1.0F, 0.0F).setColor(r, g, b, a);
+        buffer.addVertex(-1.0F, 1.0F, 0.0F).setColor(r, g, b, a);
+        BufferUploader.drawWithShader(buffer.buildOrThrow());
         RenderSystem.enableCull();
         RenderSystem.depthMask(true);
         RenderSystem.enableDepthTest();
         RenderSystem.disableBlend();
-        modelView.popPose();
+        modelView.popMatrix();
         RenderSystem.applyModelViewMatrix();
         RenderSystem.setProjectionMatrix(projection, sorting);
     }

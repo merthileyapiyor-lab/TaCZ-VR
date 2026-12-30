@@ -14,6 +14,7 @@ import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.client.resources.PlayerSkin;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.PlayerModelPart;
 
@@ -44,8 +45,8 @@ final class GunHandRenderer {
      */
     static void render(PoseStack poseStack, BedrockGunModel model, AbstractClientPlayer player, boolean grip,
                        boolean handguard, int light, boolean leftHanded) {
-        Arms arms = arms("slim".equals(player.getModelName()));
-        ResourceLocation skin = player.getSkinTextureLocation();
+        Arms arms = arms(player.getSkin().model() == PlayerSkin.Model.SLIM);
+        ResourceLocation skin = player.getSkin().texture();
         MultiBufferSource.BufferSource buffers = Minecraft.getInstance().renderBuffers().bufferSource();
         boolean rightSleeve = player.isModelPartShown(PlayerModelPart.RIGHT_SLEEVE);
         boolean leftSleeve = player.isModelPartShown(PlayerModelPart.LEFT_SLEEVE);

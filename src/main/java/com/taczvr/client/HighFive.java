@@ -10,8 +10,8 @@ import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.bus.api.SubscribeEvent;
 import org.jetbrains.annotations.Nullable;
 import com.taczvr.vr.VrHand;
 import com.taczvr.vr.VrPart;
@@ -42,10 +42,10 @@ public final class HighFive {
     }
 
     @SubscribeEvent
-    public static void onClientTick(TickEvent.ClientTickEvent event) {
+    public static void onClientTick(ClientTickEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();
         LocalPlayer player = mc.player;
-        if (event.phase != TickEvent.Phase.END || player == null || mc.level == null) {
+        if (player == null || mc.level == null) {
             return;
         }
         VrPose pose = VrClient.isVRActive() && TaczVRConfig.CLIENT.highFive.get() ? VrClient.localTickPose() : null;

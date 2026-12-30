@@ -14,8 +14,8 @@ import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.server.IntegratedServer;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
-import net.minecraftforge.client.event.ScreenEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.neoforged.neoforge.client.event.ScreenEvent;
+import net.neoforged.bus.api.SubscribeEvent;
 
 /**
  * The game menu in the pause screen, for ops and whoever hosts the world: start a round (first to fall loses, last
@@ -85,12 +85,12 @@ public final class GameMenu {
 
         @Override
         public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-            this.renderBackground(graphics);
+            // Screen#render draws the background itself since 1.20.2 (blurred), so the text goes after it
+            super.render(graphics, mouseX, mouseY, partialTick);
             graphics.drawCenteredString(this.font, this.title, this.width / 2, this.height / 4, 0xFFFFFF);
             graphics.drawCenteredString(this.font, Component.translatableWithFallback("taczvr.game.info",
                     "Everyone fights, nobody dies: at 0 health the round ends and nothing is lost"),
                     this.width / 2, this.height / 4 + 16, 0xA0A0A0);
-            super.render(graphics, mouseX, mouseY, partialTick);
         }
 
         @Override

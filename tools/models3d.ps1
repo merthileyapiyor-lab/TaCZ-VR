@@ -63,7 +63,7 @@ function Model($name, $boxes, $display, $tilt = 0) {
     $json = "{`n  `"ambientocclusion`": false,`n  `"textures`": {`n    `"particle`": `"taczvr:item/$name`",`n    `"t`": `"taczvr:item/${name}_model`"`n  },`n  `"display`": {`n$display`n  },`n  `"elements`": [`n$($elements -join ",`n")`n  ]`n}`n"
     [IO.File]::WriteAllText("$res\models\item\${name}_3d.json", $json, $enc)
     # 3D in the hands and in the world, the flat picture in the inventory
-    $item = "{`n  `"loader`": `"forge:separate_transforms`",`n  `"gui_light`": `"front`",`n  `"base`": {`"parent`": `"taczvr:item/${name}_3d`"},`n  `"perspectives`": {`n    `"gui`": {`"parent`": `"minecraft:item/generated`", `"textures`": {`"layer0`": `"taczvr:item/$name`"}}`n  }`n}`n"
+    $item = "{`n  `"loader`": `"neoforge:separate_transforms`",`n  `"gui_light`": `"front`",`n  `"base`": {`"parent`": `"taczvr:item/${name}_3d`"},`n  `"perspectives`": {`n    `"gui`": {`"parent`": `"minecraft:item/generated`", `"textures`": {`"layer0`": `"taczvr:item/$name`"}}`n  }`n}`n"
     [IO.File]::WriteAllText("$res\models\item\$name.json", $item, $enc)
 }
 

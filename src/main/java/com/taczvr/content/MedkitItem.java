@@ -38,7 +38,7 @@ public class MedkitItem extends Item {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> tooltip, TooltipFlag flag) {
+    public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
         tooltip.add(Component.translatableWithFallback("item.taczvr.medkit.tip", "Heals 4 hearts. VR: push it into your other forearm or a friend")
                 .withStyle(ChatFormatting.GRAY));
     }
@@ -54,7 +54,7 @@ public class MedkitItem extends Item {
     }
 
     @Override
-    public int getUseDuration(ItemStack stack) {
+    public int getUseDuration(ItemStack stack, LivingEntity entity) {
         return 24;
     }
 

@@ -20,7 +20,7 @@ import net.minecraft.world.phys.Vec3;
  * hand ({@link BackGun}) with a buzz. The gun hand is the main hand, so with left-handed play it's the left one.
  */
 public final class BackDrawModule implements GripModule {
-    private static final ResourceLocation ID = new ResourceLocation(TaczVR.MOD_ID, "back_draw");
+    private static final ResourceLocation ID = ResourceLocation.fromNamespaceAndPath(TaczVR.MOD_ID, "back_draw");
     // the hand behind the eyes, from below the chin to above the head, not far out to the side
     private static final double BEHIND = 0.10;
     private static final double BELOW = 0.45;

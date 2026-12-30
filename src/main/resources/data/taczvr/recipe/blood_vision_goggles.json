@@ -7,5 +7,5 @@
     "F": {"item": "minecraft:fermented_spider_eye"},
     "G": {"item": "minecraft:red_stained_glass_pane"}
   },
-  "result": {"item": "taczvr:blood_vision_goggles"}
+  "result": {"id": "taczvr:blood_vision_goggles"}
 }

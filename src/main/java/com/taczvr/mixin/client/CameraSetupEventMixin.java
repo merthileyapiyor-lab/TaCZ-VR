@@ -3,7 +3,7 @@ package com.taczvr.mixin.client;
 import com.taczvr.TaczVRConfig;
 import com.taczvr.client.VrClient;
 import com.tacz.guns.client.event.CameraSetupEvent;
-import net.minecraftforge.client.event.ViewportEvent;
+import net.neoforged.neoforge.client.event.ViewportEvent;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;

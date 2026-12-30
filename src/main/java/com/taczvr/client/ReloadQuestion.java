@@ -7,8 +7,8 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.network.chat.Component;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -34,9 +34,9 @@ public final class ReloadQuestion extends Screen {
     }
 
     @SubscribeEvent
-    public static void onClientTick(TickEvent.ClientTickEvent event) {
+    public static void onClientTick(ClientTickEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();
-        if (event.phase != TickEvent.Phase.END || mc.getOverlay() != null || !TaczVRConfig.CLIENT_SPEC.isLoaded()) {
+        if (mc.getOverlay() != null || !TaczVRConfig.CLIENT_SPEC.isLoaded()) {
             return;
         }
         // from the title screen, or in the world if VR was switched on later
@@ -74,13 +74,13 @@ public final class ReloadQuestion extends Screen {
 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        this.renderBackground(graphics);
+        // draws the blurred background first
+        super.render(graphics, mouseX, mouseY, partialTick);
         int y = this.height / 2 - 34;
         graphics.drawCenteredString(this.font, this.title, this.width / 2, y - 24, 0xFFFFFF);
         graphics.drawCenteredString(this.font, Component.translatable("taczvr.reload.hand.about"), this.width / 2, y + 25, 0xA0A0A0);
         graphics.drawCenteredString(this.font, Component.translatable("taczvr.reload.auto.about"), this.width / 2, y + 71, 0xA0A0A0);
         graphics.drawCenteredString(this.font, Component.translatable("taczvr.reload.later"), this.width / 2, y + 96, 0x707070);
-        super.render(graphics, mouseX, mouseY, partialTick);
     }
 
     @Override

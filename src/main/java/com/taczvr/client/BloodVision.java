@@ -5,7 +5,9 @@ import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.BufferUploader;
+import com.mojang.blaze3d.vertex.ByteBufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.blaze3d.vertex.VertexFormat;
@@ -29,11 +31,11 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.client.event.RenderLevelStageEvent;
-import net.minecraftforge.client.event.RenderNameTagEvent;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.eventbus.api.Event;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
+import net.neoforged.neoforge.client.event.RenderNameTagEvent;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.common.util.TriState;
+import net.neoforged.bus.api.SubscribeEvent;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
@@ -61,9 +63,8 @@ public final class BloodVision {
     private static final float FADE_IN = 0.25F;
     private static final float FADE_OUT = 0.34F;
 
-    private static final BufferBuilder BUFFER = new BufferBuilder(1 << 16);
-    // the view of the pass being rendered (each eye in VR), taken where the entities are drawn: the pose stack
-    // Forge hands out after the level holds the projection instead
+    private static final ByteBufferBuilder MEMORY = new ByteBufferBuilder(1 << 16);
+    // the view of the pass being rendered (each eye in VR), taken where the entities are drawn
     private static final Matrix4f VIEW = new Matrix4f();
     private static boolean handAtHead = false;
     private static boolean active = false;
@@ -127,11 +128,8 @@ public final class BloodVision {
     }
 
     @SubscribeEvent
-    public static void onClientTick(TickEvent.ClientTickEvent event) {
+    public static void onClientTick(ClientTickEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();
-        if (event.phase != TickEvent.Phase.END) {
-            return;
-        }
         lastStrength = strength;
         boolean want = false;
         if (mc.player != null && BloodVisionItem.isWorn(mc.player)) {
@@ -153,14 +151,14 @@ public final class BloodVision {
     @SubscribeEvent
     public static void onRenderStage(RenderLevelStageEvent event) {
         if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_ENTITIES) {
-            VIEW.set(event.getPoseStack().last().pose());
+            VIEW.set(event.getModelViewMatrix());
         }
     }
 
     @SubscribeEvent
     public static void onNameTag(RenderNameTagEvent event) {
         if (drawing) {
-            event.setResult(Event.Result.DENY);
+            event.setCanRender(TriState.FALSE);
         }
     }
 
@@ -169,7 +167,7 @@ public final class BloodVision {
      */
     static void render(RenderLevelStageEvent event) {
         Minecraft mc = Minecraft.getInstance();
-        float s = Mth.lerp(event.getPartialTick(), lastStrength, strength);
+        float s = Mth.lerp(event.getPartialTick().getGameTimeDeltaPartialTick(false), lastStrength, strength);
         if (s <= 0.0F || mc.level == null || mc.player == null) {
             return;
         }
@@ -188,12 +186,12 @@ public final class BloodVision {
 
     private static void drawCreatures(Minecraft mc, RenderLevelStageEvent event, float s) {
         Vec3 cam = event.getCamera().getPosition();
-        float partialTick = event.getPartialTick();
+        float partialTick = event.getPartialTick().getGameTimeDeltaPartialTick(false);
         PoseStack poseStack = new PoseStack();
         poseStack.last().pose().set(VIEW);
         double range = range(mc);
-        Shapes shapes = new Shapes(BUFFER);
-        BUFFER.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+        BufferBuilder buffer = new BufferBuilder(MEMORY, VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+        Shapes shapes = new Shapes(buffer);
         lastDrawn.clear();
         drawing = true;
         try {
@@ -224,7 +222,7 @@ public final class BloodVision {
         } finally {
             drawing = false;
         }
-        BufferBuilder.RenderedBuffer shapesDrawn = BUFFER.endOrDiscardIfEmpty();
+        MeshData shapesDrawn = buffer.build();
         if (shapesDrawn == null) {
             return;
         }
@@ -262,91 +260,66 @@ public final class BloodVision {
         }
 
         @Override
-        public VertexConsumer vertex(double x, double y, double z) {
-            this.out.vertex(x, y, z).color(0.9F, 0.04F, 0.02F, this.alpha);
+        public VertexConsumer addVertex(float x, float y, float z) {
+            this.out.addVertex(x, y, z).setColor(0.9F, 0.04F, 0.02F, this.alpha);
             return this;
         }
 
         @Override
-        public VertexConsumer color(int red, int green, int blue, int alpha) {
+        public VertexConsumer setColor(int red, int green, int blue, int alpha) {
             return this;
         }
 
         @Override
-        public VertexConsumer uv(float u, float v) {
+        public VertexConsumer setUv(float u, float v) {
             return this;
         }
 
         @Override
-        public VertexConsumer overlayCoords(int u, int v) {
+        public VertexConsumer setUv1(int u, int v) {
             return this;
         }
 
         @Override
-        public VertexConsumer uv2(int u, int v) {
+        public VertexConsumer setUv2(int u, int v) {
             return this;
         }
 
         @Override
-        public VertexConsumer normal(float x, float y, float z) {
+        public VertexConsumer setNormal(float x, float y, float z) {
             return this;
-        }
-
-        @Override
-        public void endVertex() {
-            this.out.endVertex();
-        }
-
-        @Override
-        public void defaultColor(int red, int green, int blue, int alpha) {
-        }
-
-        @Override
-        public void unsetDefaultColor() {
         }
     }
 
     private static final class Discard implements VertexConsumer {
         @Override
-        public VertexConsumer vertex(double x, double y, double z) {
+        public VertexConsumer addVertex(float x, float y, float z) {
             return this;
         }
 
         @Override
-        public VertexConsumer color(int red, int green, int blue, int alpha) {
+        public VertexConsumer setColor(int red, int green, int blue, int alpha) {
             return this;
         }
 
         @Override
-        public VertexConsumer uv(float u, float v) {
+        public VertexConsumer setUv(float u, float v) {
             return this;
         }
 
         @Override
-        public VertexConsumer overlayCoords(int u, int v) {
+        public VertexConsumer setUv1(int u, int v) {
             return this;
         }
 
         @Override
-        public VertexConsumer uv2(int u, int v) {
+        public VertexConsumer setUv2(int u, int v) {
             return this;
         }
 
         @Override
-        public VertexConsumer normal(float x, float y, float z) {
+        public VertexConsumer setNormal(float x, float y, float z) {
             return this;
-        }
-
-        @Override
-        public void endVertex() {
-        }
-
-        @Override
-        public void defaultColor(int red, int green, int blue, int alpha) {
-        }
-
-        @Override
-        public void unsetDefaultColor() {
         }
     }
 }

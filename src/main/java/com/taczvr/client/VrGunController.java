@@ -15,9 +15,9 @@ import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.bus.api.SubscribeEvent;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Vector3d;
 import com.taczvr.vr.VrHand;
@@ -54,11 +54,8 @@ public final class VrGunController {
     }
 
     @SubscribeEvent
-    public static void onClientTick(TickEvent.ClientTickEvent event) {
+    public static void onClientTick(ClientTickEvent.Pre event) {
         // START so TACZ's own shoot handler at END sees the trigger state of this tick
-        if (event.phase != TickEvent.Phase.START) {
-            return;
-        }
         Minecraft mc = Minecraft.getInstance();
         LocalPlayer player = mc.player;
         boolean active = player != null && TaczVRConfig.CLIENT.enabled.get() && !player.isSpectator() && VrClient.isVRActive();

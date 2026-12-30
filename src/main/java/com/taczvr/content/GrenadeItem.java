@@ -59,7 +59,7 @@ public class GrenadeItem extends Item {
     }
 
     @Override
-    public int getUseDuration(ItemStack stack) {
+    public int getUseDuration(ItemStack stack, LivingEntity entity) {
         return 72000;
     }
 
@@ -70,7 +70,7 @@ public class GrenadeItem extends Item {
 
     @Override
     public void onUseTick(Level level, LivingEntity entity, ItemStack stack, int remaining) {
-        int held = getUseDuration(stack) - remaining;
+        int held = getUseDuration(stack, entity) - remaining;
         if (level.isClientSide()) {
             return;
         }
@@ -95,7 +95,7 @@ public class GrenadeItem extends Item {
         if (level.isClientSide()) {
             return;
         }
-        int fuse = Math.max(1, this.kind.fuse - (getUseDuration(stack) - timeLeft));
+        int fuse = Math.max(1, this.kind.fuse - (getUseDuration(stack, entity) - timeLeft));
         GrenadeEntity grenade = new GrenadeEntity(level, entity);
         grenade.setItem(stack.copyWithCount(1));
         grenade.setPos(throwOrigin(entity));

@@ -1,7 +1,7 @@
 package com.taczvr.vr;
 
 import com.taczvr.TaczVR;
-import net.minecraftforge.fml.ModList;
+import net.neoforged.fml.ModList;
 
 /**
  * Picks the backend for the installed VR mod (Vivecraft), or none for a flat screen game.

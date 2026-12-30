@@ -7,8 +7,6 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.network.NetworkEvent;
-import net.minecraftforge.network.PacketDistributor;
 
 import java.util.function.Supplier;
 
@@ -40,8 +38,8 @@ public record HighFivePacket(int otherId, Vec3 at) {
             player.serverLevel().playSound(null, msg.at.x, msg.at.y, msg.at.z, SoundEvents.PLAYER_ATTACK_STRONG, SoundSource.PLAYERS, 1.0F, 1.7F);
             player.serverLevel().sendParticles(ParticleTypes.CRIT, msg.at.x, msg.at.y, msg.at.z, 8, 0.05, 0.05, 0.05, 0.2);
             Entity other = player.level().getEntity(msg.otherId);
-            if (other instanceof ServerPlayer target && target != player && Net.CHANNEL.isRemotePresent(target.connection.connection)) {
-                Net.CHANNEL.send(PacketDistributor.PLAYER.with(() -> target), new HighFiveFeltPacket(msg.at));
+            if (other instanceof ServerPlayer target && target != player && Net.CHANNEL.isRemotePresent(target.connection.getConnection())) {
+                Net.CHANNEL.sendTo(target, new HighFiveFeltPacket(msg.at));
             }
         });
         ctx.setPacketHandled(true);

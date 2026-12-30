@@ -1,5 +1,6 @@
 package com.taczvr.content;
 
+import net.minecraft.world.item.Item;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
@@ -16,11 +17,9 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.SwordItem;
 import net.minecraft.world.item.Tier;
 import net.minecraft.world.item.TooltipFlag;
-import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.event.entity.living.LivingHurtEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import org.jetbrains.annotations.Nullable;
+import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
+import net.neoforged.bus.api.SubscribeEvent;
 
 import java.util.List;
 
@@ -32,11 +31,11 @@ public class KnifeItem extends SwordItem {
     public static int backstabs = 0;
 
     public KnifeItem(Tier tier, int damage, float speed, Properties properties) {
-        super(tier, damage, speed, properties);
+        super(tier, properties.attributes(SwordItem.createAttributes(tier, damage, speed)));
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> tooltip, TooltipFlag flag) {
+    public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
         tooltip.add(Component.translatableWithFallback("item.taczvr.combat_knife.tip", "VR: stab forward. From behind: x2.5 damage")
                 .withStyle(ChatFormatting.GRAY));
     }
@@ -52,7 +51,7 @@ public class KnifeItem extends SwordItem {
     }
 
     @SubscribeEvent
-    public static void onHurt(LivingHurtEvent event) {
+    public static void onHurt(LivingIncomingDamageEvent event) {
         DamageSource source = event.getSource();
         if (!(source.getDirectEntity() instanceof Player attacker) || !source.is(DamageTypes.PLAYER_ATTACK)
                 || !(attacker.getMainHandItem().getItem() instanceof KnifeItem)) {

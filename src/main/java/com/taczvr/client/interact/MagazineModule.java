@@ -24,7 +24,7 @@ import com.taczvr.vr.VrPose;
  * the charging handle to chamber the first round.
  */
 public final class MagazineModule implements GripModule {
-    private static final ResourceLocation ID = new ResourceLocation(TaczVR.MOD_ID, "magazine");
+    private static final ResourceLocation ID = ResourceLocation.fromNamespaceAndPath(TaczVR.MOD_ID, "magazine");
     private static final double HANDLE_REACH = 0.1;
     private static final double MAGAZINE_REACH = 0.08;
     private static final double RACK_PULL = 0.05;

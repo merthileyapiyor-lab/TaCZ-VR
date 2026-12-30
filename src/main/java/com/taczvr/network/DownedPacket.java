@@ -2,7 +2,6 @@ package com.taczvr.network;
 
 import com.taczvr.DownedState;
 import net.minecraft.network.FriendlyByteBuf;
-import net.minecraftforge.network.NetworkEvent;
 
 import java.util.function.Supplier;
 

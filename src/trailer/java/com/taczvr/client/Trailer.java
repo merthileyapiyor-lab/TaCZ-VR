@@ -30,9 +30,10 @@ import net.minecraft.world.level.WorldDataConfiguration;
 import net.minecraft.world.level.levelgen.WorldOptions;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.client.event.ScreenEvent;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.neoforged.neoforge.client.event.RenderFrameEvent;
+import net.neoforged.neoforge.client.event.ScreenEvent;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.bus.api.SubscribeEvent;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 import org.lwjgl.opengl.GL11;
@@ -68,8 +69,8 @@ public final class Trailer {
     private static final String FFMPEG = "C:\\Program Files\\FFmpeg\\bin\\ffmpeg.exe";
     private static final int W = 1920;
     private static final int H = 1080;
-    private static final ResourceLocation AK = new ResourceLocation("tacz:ak47");
-    private static final ResourceLocation ACOG = new ResourceLocation("tacz:scope_acog_ta31");
+    private static final ResourceLocation AK = ResourceLocation.parse("tacz:ak47");
+    private static final ResourceLocation ACOG = ResourceLocation.parse("tacz:scope_acog_ta31");
     private static final double LENGTH = 17.0;
     /**
      * Scene start times in seconds, for the captions.
@@ -133,13 +134,13 @@ public final class Trailer {
                 WorldDataConfiguration.DEFAULT);
         mc.execute(() -> mc.createWorldOpenFlows().createFreshLevel(name, settings, new WorldOptions(0L, false, false),
                 registries -> registries.registryOrThrow(Registries.WORLD_PRESET)
-                        .getHolderOrThrow(WorldPresets.FLAT).value().createWorldDimensions()));
+                        .getHolderOrThrow(WorldPresets.FLAT).value().createWorldDimensions(), null));
     }
 
     @SubscribeEvent
-    public static void onClientTick(TickEvent.ClientTickEvent event) {
+    public static void onClientTick(ClientTickEvent.Pre event) {
         Minecraft mc = Minecraft.getInstance();
-        if (event.phase != TickEvent.Phase.END || !started || mc.player == null || mc.level == null || done) {
+        if (!started || mc.player == null || mc.level == null || done) {
             return;
         }
         worldTicks++;
@@ -168,18 +169,21 @@ public final class Trailer {
     }
 
     @SubscribeEvent
-    public static void onRenderTick(TickEvent.RenderTickEvent event) {
+    public static void onRenderStart(RenderFrameEvent.Pre event) {
         Minecraft mc = Minecraft.getInstance();
         if (!driving || mc.player == null) {
             return;
         }
-        if (event.phase == TickEvent.Phase.START) {
-            double t = t0 < 0L ? 0.0 : seconds();
-            while (recording && t0 >= 0L && nextEvent < EVENTS.size() && EVENTS.get(nextEvent).t() <= t) {
-                EVENTS.get(nextEvent++).action().accept(mc);
-            }
-            pose(t);
-        } else if (recording) {
+        double t = t0 < 0L ? 0.0 : seconds();
+        while (recording && t0 >= 0L && nextEvent < EVENTS.size() && EVENTS.get(nextEvent).t() <= t) {
+            EVENTS.get(nextEvent++).action().accept(mc);
+        }
+        pose(t);
+    }
+
+    @SubscribeEvent
+    public static void onRenderEnd(RenderFrameEvent.Post event) {
+        if (driving && Minecraft.getInstance().player != null && recording) {
             captureFrame();
         }
     }
@@ -197,7 +201,7 @@ public final class Trailer {
             Inventory inventory = sp.getInventory();
             inventory.clearContent();
             inventory.setItem(0, GunItemBuilder.create().setId(AK).setAmmoCount(30).setAmmoInBarrel(true)
-                    .putAttachment(AttachmentType.SCOPE, ACOG).build());
+                    .putAttachment(AttachmentType.SCOPE, ACOG).build(sp.registryAccess()));
             inventory.selected = 0;
             sp.connection.send(new ClientboundSetCarriedItemPacket(0));
             sp.inventoryMenu.broadcastChanges();

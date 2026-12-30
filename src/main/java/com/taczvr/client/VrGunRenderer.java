@@ -6,7 +6,6 @@ import com.taczvr.TaczVR;
 import com.taczvr.TaczVRConfig;
 import com.taczvr.VrCommon;
 import com.taczvr.client.interact.AttachmentModule;
-import com.taczvr.mixin.client.MuzzleFlashRenderAccessor;
 import com.tacz.guns.api.DefaultAssets;
 import com.tacz.guns.api.entity.IGunOperator;
 import com.tacz.guns.api.item.IGun;
@@ -17,7 +16,7 @@ import com.tacz.guns.client.model.BedrockGunModel;
 import com.tacz.guns.client.model.bedrock.BedrockPart;
 import com.tacz.guns.client.model.functional.MuzzleFlashRender;
 import com.tacz.guns.client.model.functional.ShellRender;
-import com.tacz.guns.compat.oculus.OculusCompat;
+import com.tacz.guns.compat.iris.IrisCompat;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.player.AbstractClientPlayer;
@@ -37,9 +36,9 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.client.event.RenderLevelStageEvent;
-import net.minecraftforge.client.event.RenderPlayerEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
+import net.neoforged.neoforge.client.event.RenderPlayerEvent;
+import net.neoforged.bus.api.SubscribeEvent;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Vector3d;
 import com.taczvr.vr.VrPass;
@@ -57,7 +56,6 @@ import java.util.UUID;
  * players TACZ glues the gun to the arm model which doesn't follow the controller rotation. Both are replaced by this.
  */
 public final class VrGunRenderer {
-    private static final long MUZZLE_FLASH_MILLIS = 50;
     private static boolean loggedError = false;
 
     private VrGunRenderer() {
@@ -194,11 +192,11 @@ public final class VrGunRenderer {
             return;
         }
         Minecraft mc = Minecraft.getInstance();
-        if (mc.level == null || mc.player == null || OculusCompat.isRenderShadow()) {
+        if (mc.level == null || mc.player == null || IrisCompat.isRenderShadow()) {
             return;
         }
         Vec3 cam = event.getCamera().getPosition();
-        float partialTick = event.getPartialTick();
+        float partialTick = event.getPartialTick().getGameTimeDeltaPartialTick(false);
         double maxDist = TaczVRConfig.CLIENT.remoteRenderDistance.get();
         for (Player player : mc.level.players()) {
             ItemStack stack = player.getMainHandItem();
@@ -328,7 +326,6 @@ public final class VrGunRenderer {
         GunPoseSolver.applyAimFrameChain(poseStack, pose.viewPath);
         BedrockPart magazine = null;
         boolean magazineVisible = true;
-        long savedFlashStamp = Long.MIN_VALUE;
         try {
             if (local) {
                 // reload/shoot/bolt animations, same as TACZ's first person
@@ -342,21 +339,9 @@ public final class VrGunRenderer {
                 }
                 MuzzleFlashRender.isSelf = true;
                 ShellRender.isSelf = true;
-                // TACZ caches the flash pose relative to the first camera that sees it, re-capture for every eye
-                if (System.currentTimeMillis() - MuzzleFlashRenderAccessor.taczvr$getShootTimeStamp() <= MUZZLE_FLASH_MILLIS) {
-                    markFlashStart();
-                }
             } else if (owner != null) {
                 // TACZ runs no animations for other players: the rest pose (hands on the gun) plus shots and reloads
                 RemoteGunEffects.apply(owner, pose.display, model);
-                long flash = RemoteGunEffects.muzzleFlashStart(owner);
-                if (flash >= 0) {
-                    // TACZ's flash only knows your own last shot, lend it theirs for this draw
-                    savedFlashStamp = MuzzleFlashRenderAccessor.taczvr$getShootTimeStamp();
-                    MuzzleFlashRenderAccessor.taczvr$setShootTimeStamp(flash);
-                    markFlashStart();
-                    MuzzleFlashRender.isSelf = true;
-                }
             } else if (handsOf != null) {
                 // the hands only sit on the gun in the idle pose
                 RestPose.apply(pose.display, model);
@@ -371,7 +356,14 @@ public final class VrGunRenderer {
                 magazineVisible = magazine.visible;
                 magazine.visible = false;
             }
+            // the muzzle flash and smoke of their last shot
+            if (owner != null) {
+                MuzzleFx.begin(owner);
+            }
             model.render(poseStack, stack, ItemDisplayContext.THIRD_PERSON_RIGHT_HAND, renderType, light, OverlayTexture.NO_OVERLAY);
+            if (owner != null) {
+                MuzzleFx.atMuzzle(poseStack, model);
+            }
             if (local) {
                 gunsDrawn++;
             }
@@ -384,9 +376,7 @@ public final class VrGunRenderer {
             if (magazine != null) {
                 magazine.visible = magazineVisible;
             }
-            if (savedFlashStamp != Long.MIN_VALUE) {
-                MuzzleFlashRenderAccessor.taczvr$setShootTimeStamp(savedFlashStamp);
-            }
+            MuzzleFx.end();
             model.cleanAnimationTransform();
             MuzzleFlashRender.isSelf = false;
             ShellRender.isSelf = false;
@@ -411,9 +401,6 @@ public final class VrGunRenderer {
         offhandGunsDrawn++;
         BedrockGunModel model = pose.model;
         int light = LevelRenderer.getLightColor(mc.level, BlockPos.containing(pose.grip.x, pose.grip.y, pose.grip.z));
-        long flash = local ? OffhandGun.firedMillis() : RemoteGunEffects.offhandFlashStart(player);
-        boolean flashing = flash >= 0 && System.currentTimeMillis() - flash <= MUZZLE_FLASH_MILLIS;
-        long savedStamp = MuzzleFlashRenderAccessor.taczvr$getShootTimeStamp();
         poseStack.pushPose();
         poseStack.translate(pose.origin.x - cam.x, pose.origin.y - cam.y, pose.origin.z - cam.z);
         poseStack.mulPose(pose.rotation);
@@ -421,55 +408,24 @@ public final class VrGunRenderer {
         GunPoseSolver.applyAimFrameChain(poseStack, pose.viewPath);
         try {
             RestPose.apply(pose.display, model);
-            if (flashing) {
-                MuzzleFlashRenderAccessor.taczvr$setShootTimeStamp(flash);
-                markFlashStart();
-                MuzzleFlashRender.isSelf = true;
-            }
             RenderType renderType = pose.display.enablesTransparency()
                     ? RenderType.entityTranslucent(pose.display.getModelTexture())
                     : RenderType.entityCutout(pose.display.getModelTexture());
+            MuzzleFx.begin(MuzzleFx.offhandOf(player));
             model.render(poseStack, stack, ItemDisplayContext.THIRD_PERSON_RIGHT_HAND, renderType, light, OverlayTexture.NO_OVERLAY);
+            MuzzleFx.atMuzzle(poseStack, model);
             if (player instanceof AbstractClientPlayer clientPlayer && drawsGunHands(player)) {
                 GunHandRenderer.render(poseStack, model, clientPlayer, true, false, light, pose.leftHanded);
             }
         } finally {
-            if (flashing) {
-                MuzzleFlashRenderAccessor.taczvr$setShootTimeStamp(savedStamp);
-            }
+            MuzzleFx.end();
             model.cleanAnimationTransform();
-            MuzzleFlashRender.isSelf = false;
             poseStack.popPose();
         }
         drawLaser(mc, poseStack, cam, pose, stack, player);
     }
 
     // for the self-test
-    // TACZ 1.1.8 captures the flash pose once per shot unless this is set; 1.2.0 has no such field
-    @Nullable
-    private static final java.lang.reflect.Field FLASH_START_MARK = flashStartMark();
-
-    @Nullable
-    private static java.lang.reflect.Field flashStartMark() {
-        try {
-            java.lang.reflect.Field field = MuzzleFlashRender.class.getDeclaredField("muzzleFlashStartMark");
-            field.setAccessible(true);
-            return field;
-        } catch (ReflectiveOperationException | RuntimeException e) {
-            return null;
-        }
-    }
-
-    private static void markFlashStart() {
-        if (FLASH_START_MARK != null) {
-            try {
-                FLASH_START_MARK.setBoolean(null, true);
-            } catch (IllegalAccessException ignored) {
-                // accessible since it was looked up
-            }
-        }
-    }
-
     static int offhandGunsDrawn = 0;
     static int gunsDrawn = 0;
 
@@ -522,11 +478,11 @@ public final class VrGunRenderer {
         float sx = (float) (start.x - cam.x);
         float sy = (float) (start.y - cam.y);
         float sz = (float) (start.z - cam.z);
-        lines.vertex(last.pose(), sx, sy, sz).color(r, g, b, 255)
-                .normal(last.normal(), (float) dir.x, (float) dir.y, (float) dir.z).endVertex();
-        lines.vertex(last.pose(), sx + (float) (dir.x * length), sy + (float) (dir.y * length), sz + (float) (dir.z * length))
-                .color(r, g, b, 255)
-                .normal(last.normal(), (float) dir.x, (float) dir.y, (float) dir.z).endVertex();
+        lines.addVertex(last.pose(), sx, sy, sz).setColor(r, g, b, 255)
+                .setNormal(last, (float) dir.x, (float) dir.y, (float) dir.z);
+        lines.addVertex(last.pose(), sx + (float) (dir.x * length), sy + (float) (dir.y * length), sz + (float) (dir.z * length))
+                .setColor(r, g, b, 255)
+                .setNormal(last, (float) dir.x, (float) dir.y, (float) dir.z);
         buffers.endBatch(RenderType.lines());
     }
 }

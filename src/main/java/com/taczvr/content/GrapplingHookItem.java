@@ -1,5 +1,6 @@
 package com.taczvr.content;
 
+import net.minecraft.world.entity.LivingEntity;
 import com.taczvr.CarryOnCompat;
 import com.taczvr.VrCommon;
 import net.minecraft.ChatFormatting;
@@ -16,7 +17,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
-import org.jetbrains.annotations.Nullable;
 import com.taczvr.vr.VrPart;
 import com.taczvr.vr.VrPose;
 
@@ -34,7 +34,7 @@ public class GrapplingHookItem extends Item {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> tooltip, TooltipFlag flag) {
+    public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
         tooltip.add(Component.translatableWithFallback("item.taczvr.grappling_hook.tip", "Use: fire / let go. Reaches as far as your render distance")
                 .withStyle(ChatFormatting.GRAY));
     }
@@ -74,9 +74,9 @@ public class GrapplingHookItem extends Item {
         }
         GrappleEntity.fire(player, hand, from, dir).setFromInventory(fromInventory);
         level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.CROSSBOW_SHOOT, SoundSource.PLAYERS, 1.0F, 1.2F);
-        stack.hurtAndBreak(1, player, p -> {
+        stack.hurtAndBreak(1, player.serverLevel(), player, item -> {
             if (!fromInventory) {
-                p.broadcastBreakEvent(hand);
+                player.onEquippedItemBroken(item, LivingEntity.getSlotForHand(hand));
             }
         });
     }
@@ -120,7 +120,7 @@ public class GrapplingHookItem extends Item {
     }
 
     @Override
-    public int getUseDuration(ItemStack stack) {
+    public int getUseDuration(ItemStack stack, LivingEntity entity) {
         return 72000;
     }
 

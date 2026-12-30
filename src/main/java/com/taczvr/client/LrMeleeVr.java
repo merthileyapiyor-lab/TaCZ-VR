@@ -14,11 +14,13 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.client.event.InputEvent;
-import net.minecraftforge.common.capabilities.Capability;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.eventbus.api.EventPriority;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.neoforged.neoforge.client.event.InputEvent;
+import net.neoforged.neoforge.attachment.AttachmentType;
+import net.neoforged.neoforge.network.PacketDistributor;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.bus.api.SubscribeEvent;
 import org.jetbrains.annotations.Nullable;
 
 import java.lang.reflect.Constructor;
@@ -29,6 +31,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Supplier;
 
 /**
  * LesRaisins Tactical Equipments melee weapons (and packs built on it) in VR: swinging the knife runs LesRaisins' own
@@ -76,10 +79,10 @@ public final class LrMeleeVr {
     }
 
     @SubscribeEvent
-    public static void onClientTick(TickEvent.ClientTickEvent event) {
+    public static void onClientTick(ClientTickEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();
         LocalPlayer player = mc.player;
-        if (event.phase != TickEvent.Phase.END || player == null || mc.level == null) {
+        if (player == null || mc.level == null) {
             return;
         }
         VrPose pose = VrClient.isVRActive() ? VrClient.localTickPose() : null;
@@ -188,7 +191,7 @@ public final class LrMeleeVr {
             List<Entity> targets = targets(l, player, stack, action, hand, dir);
             if (delayed) {
                 int count = (Integer) l.getActionCount.invoke(combat, action) - 1;
-                l.send.invoke(l.channel, l.request.newInstance(action, count, targets));
+                PacketDistributor.sendToServer((CustomPacketPayload) l.request.newInstance(action, count, targets));
                 requests++;
             }
             lastTargets = targets.size();
@@ -254,7 +257,7 @@ public final class LrMeleeVr {
      */
     private static final class Lr {
         final Class<?> meleeWeapon;
-        final Capability<?> capability;
+        final Supplier<AttachmentType<?>> capability;
         final Method preAttack;
         final Method getActionCount;
         final Field delayedActions;
@@ -263,8 +266,6 @@ public final class LrMeleeVr {
         final Method collectTargets;
         final Method getMeleeIndex;
         final Constructor<?> request;
-        final Object channel;
-        final Method send;
         final Object left;
         final Object right;
 
@@ -275,7 +276,7 @@ public final class LrMeleeVr {
             Class<?> actionClass = Class.forName(base + "api.melee.MeleeAction");
             left = Enum.valueOf((Class<Enum>) actionClass, "LEFT");
             right = Enum.valueOf((Class<Enum>) actionClass, "RIGHT");
-            capability = (Capability<?>) Class.forName(base + "capability.CombatPropertiesProvider").getField("CAPABILITY").get(null);
+            capability = (Supplier<AttachmentType<?>>) Class.forName(base + "init.ModCapabilities").getField("COMBAT_PROPERTIES").get(null);
             Class<?> combat = Class.forName(base + "capability.CombatProperties");
             preAttack = combat.getMethod("preAttack", actionClass, Vec3.class, Vec3.class);
             getActionCount = combat.getMethod("getActionCount", actionClass);
@@ -286,13 +287,11 @@ public final class LrMeleeVr {
             collectTargets = meleeWeapon.getMethod("collectTargets", Player.class, ItemStack.class, actionClass, Vec3.class, Vec3.class);
             getMeleeIndex = meleeWeapon.getMethod("getMeleeIndex", ItemStack.class);
             request = Class.forName(base + "network.message.CMeleeAttackRequest").getConstructor(actionClass, int.class, List.class);
-            channel = Class.forName(base + "network.NetworkHandler").getField("CHANNEL").get(null);
-            send = channel.getClass().getMethod("sendToServer", Object.class);
         }
 
         @Nullable
         Object combat(Player player) {
-            return player.getCapability(capability).resolve().orElse(null);
+            return player.getData(capability.get());
         }
 
         List<?> tasks(Object combat) throws IllegalAccessException {

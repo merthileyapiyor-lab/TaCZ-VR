@@ -7,5 +7,5 @@
     "M": {"item": "minecraft:glistering_melon_slice"},
     "B": {"item": "minecraft:glass_bottle"}
   },
-  "result": {"item": "taczvr:medkit", "count": 2}
+  "result": {"id": "taczvr:medkit", "count": 2}
 }

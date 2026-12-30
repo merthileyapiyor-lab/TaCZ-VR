@@ -22,11 +22,10 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.event.entity.player.PlayerEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.network.PacketDistributor;
-import net.minecraftforge.server.ServerLifecycleHooks;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.neoforge.server.ServerLifecycleHooks;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -66,9 +65,9 @@ public class GrappleEntity extends Projectile {
     }
 
     @Override
-    protected void defineSynchedData() {
-        this.entityData.define(ANCHORED, false);
-        this.entityData.define(OFF_HAND, false);
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        builder.define(ANCHORED, false);
+        builder.define(OFF_HAND, false);
     }
 
     public boolean isAnchored() {
@@ -142,7 +141,7 @@ public class GrappleEntity extends Projectile {
             hook.entityData.set(ANCHORED, true);
             anchoredCount++;
             level.playSound(null, at.x, at.y, at.z, SoundEvents.CHAIN_PLACE, SoundSource.PLAYERS, 1.0F, 1.2F);
-            Net.CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new GrapplePacket(true, at, hand == InteractionHand.OFF_HAND));
+            Net.CHANNEL.sendTo(player, new GrapplePacket(true, at, hand == InteractionHand.OFF_HAND));
         } else {
             hook.setPos(from);
             hook.setDeltaMovement(direction.scale(MISS_SPEED));
@@ -175,7 +174,7 @@ public class GrappleEntity extends Projectile {
         if (!this.level().isClientSide() && this.getOwner() instanceof ServerPlayer owner && BY_OWNER.get(owner.getUUID()) == this) {
             BY_OWNER.remove(owner.getUUID());
             if (isAnchored()) {
-                Net.CHANNEL.send(PacketDistributor.PLAYER.with(() -> owner), new GrapplePacket(false, Vec3.ZERO, false));
+                Net.CHANNEL.sendTo(owner, new GrapplePacket(false, Vec3.ZERO, false));
             }
         }
     }
@@ -189,8 +188,8 @@ public class GrappleEntity extends Projectile {
     }
 
     @SubscribeEvent
-    public static void onServerTick(TickEvent.ServerTickEvent event) {
-        if (event.phase != TickEvent.Phase.END || BY_OWNER.isEmpty()) {
+    public static void onServerTick(ServerTickEvent.Post event) {
+        if (BY_OWNER.isEmpty()) {
             return;
         }
         MinecraftServer server = ServerLifecycleHooks.getCurrentServer();

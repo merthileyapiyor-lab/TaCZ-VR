@@ -7,5 +7,5 @@
     "I": {"item": "minecraft:iron_ingot"},
     "G": {"item": "minecraft:gunpowder"}
   },
-  "result": {"item": "taczvr:grenade", "count": 2}
+  "result": {"id": "taczvr:grenade", "count": 2}
 }

@@ -31,13 +31,13 @@ import net.minecraft.world.BossEvent;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.scores.PlayerTeam;
 import net.minecraft.world.scores.Scoreboard;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.event.entity.living.LivingAttackEvent;
-import net.minecraftforge.event.entity.living.LivingDamageEvent;
-import net.minecraftforge.event.entity.living.LivingDeathEvent;
-import net.minecraftforge.event.entity.player.PlayerEvent;
-import net.minecraftforge.eventbus.api.EventPriority;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
+import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.bus.api.SubscribeEvent;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -323,8 +323,8 @@ public final class GameManager {
     }
 
     @SubscribeEvent
-    public static void onServerTick(TickEvent.ServerTickEvent event) {
-        if (event.phase != TickEvent.Phase.END || !running()) {
+    public static void onServerTick(ServerTickEvent.Post event) {
+        if (!running()) {
             return;
         }
         if (!PROTECTED.isEmpty()) {
@@ -572,8 +572,7 @@ public final class GameManager {
 
     // everyone crawls them on their own screen too
     private static void sendDowned(ServerPlayer player, boolean downed) {
-        com.taczvr.network.Net.CHANNEL.send(net.minecraftforge.network.PacketDistributor.ALL.noArg(),
-                new com.taczvr.network.DownedPacket(player.getId(), downed));
+        com.taczvr.network.Net.CHANNEL.sendAll(new com.taczvr.network.DownedPacket(player.getId(), downed));
     }
 
     private static void out(ServerPlayer player) {
@@ -630,7 +629,7 @@ public final class GameManager {
                 continue;
             }
             zombie.moveTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, arena.random.nextFloat() * 360.0F, 0.0F);
-            zombie.finalizeSpawn(arena, arena.getCurrentDifficultyAt(pos), MobSpawnType.EVENT, null, null);
+            zombie.finalizeSpawn(arena, arena.getCurrentDifficultyAt(pos), MobSpawnType.EVENT, null);
             // no burning in daylight, and no loot from a game
             zombie.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.LEATHER_HELMET));
             zombie.setDropChance(EquipmentSlot.HEAD, 0.0F);
@@ -666,7 +665,7 @@ public final class GameManager {
             return;
         }
         big.moveTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, 0.0F, 0.0F);
-        big.finalizeSpawn(arena, arena.getCurrentDifficultyAt(pos), MobSpawnType.EVENT, null, null);
+        big.finalizeSpawn(arena, arena.getCurrentDifficultyAt(pos), MobSpawnType.EVENT, null);
         big.setBaby(false);
         Component name = Component.translatableWithFallback("taczvr.game.boss", "Giant Zombie").withStyle(ChatFormatting.DARK_RED);
         big.setCustomName(name);
@@ -711,7 +710,7 @@ public final class GameManager {
      * falls to a friend's stray shot.
      */
     @SubscribeEvent(priority = EventPriority.HIGH)
-    public static void onAttack(LivingAttackEvent event) {
+    public static void onAttack(LivingIncomingDamageEvent event) {
         if (mode == ZOMBIES && participant(event.getEntity()) != null
                 && (event.getSource().getEntity() instanceof Player || isDowned(event.getEntity()))) {
             event.setCanceled(true);
@@ -720,16 +719,16 @@ public final class GameManager {
 
     // after armor, so the damage is what the health would really lose
     @SubscribeEvent(priority = EventPriority.LOWEST)
-    public static void onDamage(LivingDamageEvent event) {
+    public static void onDamage(LivingDamageEvent.Pre event) {
         ServerPlayer player = participant(event.getEntity());
         if (player == null) {
             return;
         }
         // down on the ground nothing hurts, the clock is ticking instead
         if (countdown > 0 || PROTECTED.containsKey(player.getUUID()) || DOWNED.containsKey(player.getUUID())) {
-            event.setCanceled(true);
-        } else if (event.getAmount() >= player.getHealth()) {
-            event.setCanceled(true);
+            event.setNewDamage(0.0F);
+        } else if (event.getNewDamage() - player.getAbsorptionAmount() >= player.getHealth()) {
+            event.setNewDamage(0.0F);
             fall(player);
         }
     }
