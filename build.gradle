@@ -150,7 +150,8 @@ def replaceProperties = [
 processResources {
     inputs.properties replaceProperties
     filesMatching(['fabric.mod.json', 'pack.mcmeta']) {
-        expand replaceProperties
+        // keeps the \n in the description as it is, expanded it would be invalid JSON
+        expand(replaceProperties) { escapeBackslash = true }
     }
 }
 
@@ -170,4 +171,24 @@ jar {
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
     options.release = 17
+}
+
+// The built jar with the mods as players have them, no dev names: ./gradlew prodClient -Pselftest
+dependencies {
+    productionRuntimeMods "net.fabricmc.fabric-api:fabric-api:${fabric_api_version}"
+    productionRuntimeMods "maven.modrinth:forge-config-api-port:${forgeconfigapiport_version}"
+    productionRuntimeMods "maven.modrinth:tacz-refabricated:${tacz_version}"
+    productionRuntimeMods "maven.modrinth:vivecraft:${vivecraftVersion}"
+    productionRuntimeMods "maven.modrinth:simple-voice-chat:${voicechat_version}"
+    productionRuntimeMods "maven.modrinth:carry-on:${carryon_version}"
+}
+tasks.register('prodClient', net.fabricmc.loom.task.prod.ClientProductionRunTask) {
+    runDir = file('run-prod')
+    jvmArgs.addAll('-Xmx3G', '-Dfabric.noGui=true')
+    if (project.hasProperty('selftest')) {
+        jvmArgs.addAll('-Dtaczvr.selftest=true', '-Dtaczvr.selftest.exit=true')
+        if (project.hasProperty('testonly')) {
+            jvmArgs.add("-Dtaczvr.selftest.only=${project.property('testonly')}")
+        }
+    }
 }
