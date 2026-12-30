@@ -158,6 +158,7 @@ public final class SelfTest {
     private static int drawnBefore;
     private static int shotsBefore;
     private static final Quaternionf NORTH = new Quaternionf();
+    private static Quaternionf rigOffRot = new Quaternionf();
     private static final Quaternionf EAST = new Quaternionf().rotationY((float) Math.toRadians(-90.0));
 
     private static boolean started = false;
@@ -439,6 +440,12 @@ public final class SelfTest {
         }
         if ("backdraw".equals(System.getProperty("taczvr.selftest.only"))) {
             backDraw();
+            finish();
+            return;
+        }
+        if ("magazine".equals(System.getProperty("taczvr.selftest.only"))) {
+            manualMagazine();
+            handRounds();
             finish();
             return;
         }
@@ -3685,6 +3692,8 @@ public final class SelfTest {
      * Pull the magazine out with the off-hand, take one from the belt, push it in, rack the charging handle.
      */
     private static void manualMagazine() {
+        // straight in and out first, for every gun
+        run(mc -> TaczVRConfig.CLIENT.tiltMagazines.set(List.of()));
         run(mc -> server(sp -> setGun(sp, 30, true)));
         await("magazine: gun full", 40, mc -> clientAmmo(mc) == 30, () -> "");
         pullGrabInsert("");
@@ -3714,6 +3723,103 @@ public final class SelfTest {
             GunState s = serverGun();
             return s.barrel && s.ammo == 29;
         }, () -> serverGun().toString());
+        run(mc -> {
+            restPose();
+            TaczVRConfig.CLIENT.tiltMagazines.set(TaczVRConfig.CLIENT.tiltMagazines.getDefault());
+        });
+        sleep(5);
+        tiltMagazine();
+    }
+
+    /**
+     * An AK's magazine: rocked forward to take it out, hooked in tilted and rocked back to seat it.
+     */
+    private static void tiltMagazine() {
+        run(mc -> {
+            List<? extends String> words = TaczVRConfig.CLIENT.tiltMagazines.getDefault();
+            StringBuilder wrong = new StringBuilder();
+            for (String id : new String[]{"ak47", "ak12", "ak74m", "rpk", "svd", "type_81", "zenit_ak104", "aks74u", "rpk74m", "psa_ak556", "rd704"}) {
+                wrong.append(MagazineHandler.tilts(id, words) ? "" : " " + id);
+            }
+            for (String id : new String[]{"m4a1", "glock_17", "kar98k", "mk47", "akimbo_deagle", "rpd", "hk416", "type_95_longbow", "makarov"}) {
+                wrong.append(MagazineHandler.tilts(id, words) ? " not " + id : "");
+            }
+            check("tilt: AKs (gun packs too) rock their magazine, others don't", wrong.isEmpty(), wrong.toString());
+            check("tilt: an empty list turns it off", !MagazineHandler.tilts("ak47", List.of()), "");
+            server(sp -> setGun(sp, 30, true));
+        });
+        await("tilt: gun full", 40, mc -> clientAmmo(mc) == 30, () -> "");
+        run(mc -> setOff(VrGunController.lastPose().magazine));
+        sleep(2);
+        run(mc -> {
+            inventoryBefore = serverGun().inventoryAmmo;
+            check("tilt: grip on the magazine", MAGAZINE.isActive(mc.player, InteractionHand.OFF_HAND, rigOff)
+                    && MAGAZINE.onPress(mc.player, InteractionHand.OFF_HAND), "");
+        });
+        sleep(5);
+        run(mc -> {
+            check("tilt: gripping alone doesn't take it out", !MagazineHandler.isMagazineOut() && MagazineHandler.isRocking()
+                    && MAGAZINE.onHoldTick(mc.player, InteractionHand.OFF_HAND), "");
+            check("tilt: the hand doesn't take the handguard meanwhile", !VrGunController.lastPose().twoHanded, "");
+            tiltOff(10);
+        });
+        sleep(5);
+        run(mc -> {
+            check("tilt: a bit forward isn't enough", !MagazineHandler.isMagazineOut(), "");
+            screenshot(mc, "taczvr_fp_tilt_out.png");
+            MAGAZINE.onRelease(mc.player, InteractionHand.OFF_HAND);
+            check("tilt: let go half way, it stays in", !MagazineHandler.isMagazineOut() && !MagazineHandler.isRocking(), "");
+            tiltOff(0);
+        });
+        sleep(3);
+        run(mc -> check("tilt: grip again", MAGAZINE.isActive(mc.player, InteractionHand.OFF_HAND, rigOff)
+                && MAGAZINE.onPress(mc.player, InteractionHand.OFF_HAND), ""));
+        sleep(2);
+        run(mc -> tiltOff(25));
+        await("tilt: rocked forward, the magazine comes out", 10, mc -> MagazineHandler.isMagazineOut(), () -> "");
+        run(mc -> {
+            check("tilt: grip lets go of it", !MAGAZINE.onHoldTick(mc.player, InteractionHand.OFF_HAND), "");
+            MAGAZINE.onRelease(mc.player, InteractionHand.OFF_HAND);
+        });
+        await("tilt: server emptied the gun", 20, mc -> serverGun().ammo == 0 && serverGun().inventoryAmmo == inventoryBefore + 30,
+                () -> serverGun().toString());
+        run(mc -> {
+            tiltOff(0);
+            setOff(beltPos());
+        });
+        sleep(2);
+        run(mc -> {
+            check("tilt: new magazine from the belt", MAGAZINE.isActive(mc.player, InteractionHand.OFF_HAND, rigOff)
+                    && MAGAZINE.onPress(mc.player, InteractionHand.OFF_HAND), "");
+            setOff(GunPoseSolver.boneWorld(VrGunController.lastPose(), GunModelConstant.MAG_NORMAL_NODE));
+        });
+        sleep(12);
+        run(mc -> {
+            check("tilt: straight in doesn't work", MagazineHandler.isMagazineOut() && MagazineHandler.isHoldingMagazine()
+                    && !MagazineHandler.isRocking(), "");
+            // the gun across the view, pointing east: the magazine is seen from the side
+            rig(eye().add(-0.15, -0.05, -0.75), EAST, idleOff());
+        });
+        sleep(3);
+        run(mc -> {
+            setOff(GunPoseSolver.boneWorld(VrGunController.lastPose(), GunModelConstant.MAG_NORMAL_NODE));
+            tiltOff(30);
+        });
+        sleep(4);
+        run(mc -> {
+            check("tilt: tilted forward it hooks in, not seated yet", MagazineHandler.isRocking() && MagazineHandler.isMagazineOut(), "");
+            check("tilt: still in the hand", MAGAZINE.onHoldTick(mc.player, InteractionHand.OFF_HAND), "");
+            screenshot(mc, "taczvr_fp_tilt_in.png");
+            tiltOff(5);
+        });
+        await("tilt: rocked back, seated", 10, mc -> !MagazineHandler.isMagazineOut() && !MagazineHandler.isRocking(), () -> "");
+        run(mc -> {
+            check("tilt: module lets go once seated", !MAGAZINE.onHoldTick(mc.player, InteractionHand.OFF_HAND), "");
+            MAGAZINE.onRelease(mc.player, InteractionHand.OFF_HAND);
+            tiltOff(0);
+        });
+        await("tilt: server loaded 30 rounds", 20, mc -> serverGun().ammo == 30 && serverGun().inventoryAmmo == inventoryBefore,
+                () -> serverGun().toString());
         run(mc -> restPose());
         sleep(5);
     }
@@ -4015,6 +4121,14 @@ public final class SelfTest {
         VrClient.testPose = new FakePose(main, rot, off, eye(), NORTH);
     }
 
+    /**
+     * The off-hand turned so that a magazine in it has its bottom tilted forward (relative to the gun).
+     */
+    private static void tiltOff(double degrees) {
+        rigOffRot = new Quaternionf(rigRot).rotateX((float) Math.toRadians(degrees));
+        setOff(rigOff);
+    }
+
     private static void setOff(Vector3d off) {
         rig(rigMain, rigRot, new Vec3(off.x, off.y, off.z));
     }
@@ -4027,6 +4141,7 @@ public final class SelfTest {
      * Right hand in front of the chest, pointing where the head looks, left hand hanging free.
      */
     private static void restPose() {
+        rigOffRot = new Quaternionf();
         rig(eye().add(0.13, -0.17, -0.42), NORTH, idleOff());
     }
 
@@ -4397,6 +4512,15 @@ public final class SelfTest {
         sleep(5);
         run(mc -> {
             check("LesRaisins VR: the dagger is drawn in the hand", LrTacticalVr.drawn > framesBefore, "");
+            Cmd.send(mc.player, "taczvr config lrItemsInHand off");
+        });
+        await("LesRaisins VR: /taczvr config switches it off", 20, mc -> !TaczVRConfig.CLIENT.lrItemsInHand.get(), () -> "");
+        sleep(2);
+        run(mc -> framesBefore = LrTacticalVr.drawn);
+        sleep(5);
+        run(mc -> {
+            check("LesRaisins VR: switched off, only a pack's own copy is left", LrTacticalVr.drawn == framesBefore, "");
+            TaczVRConfig.CLIENT.lrItemsInHand.set(true);
             // without the flat hand pass (and so LesRaisins' own first person) only our drawing shows: the
             // controllers half a metre ahead, pointing away (right hand) and to the right (left hand)
             mc.options.hideGui = true;
@@ -4830,7 +4954,7 @@ public final class SelfTest {
 
         @Override
         public @Nullable VrPart getOffHand() {
-            return this.offPos == null ? null : new FakePart(this.offPos, new Quaternionf());
+            return this.offPos == null ? null : new FakePart(this.offPos, new Quaternionf(rigOffRot));
         }
 
         @Override

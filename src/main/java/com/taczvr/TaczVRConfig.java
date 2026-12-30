@@ -46,6 +46,7 @@ public final class TaczVRConfig {
         public final ForgeConfigSpec.BooleanValue buttonReload;
         public final ForgeConfigSpec.BooleanValue manualMagazine;
         public final ForgeConfigSpec.BooleanValue handRounds;
+        public final ForgeConfigSpec.ConfigValue<List<? extends String>> tiltMagazines;
         public final ForgeConfigSpec.BooleanValue meleeThrust;
         public final ForgeConfigSpec.DoubleValue meleeThrustSpeed;
         public final ForgeConfigSpec.BooleanValue handoff;
@@ -74,6 +75,7 @@ public final class TaczVRConfig {
         public final ForgeConfigSpec.BooleanValue handsOnGun;
         public final ForgeConfigSpec.BooleanValue hideHandsWithGun;
         public final ForgeConfigSpec.BooleanValue lrMeleeSwing;
+        public final ForgeConfigSpec.BooleanValue lrItemsInHand;
         public final ForgeConfigSpec.BooleanValue backDraw;
 
         Client(ForgeConfigSpec.Builder b) {
@@ -129,6 +131,10 @@ public final class TaczVRConfig {
                             "with the off-hand (hold grip) and touch the gun with them, once per handful. One round each for",
                             "revolvers, shotguns and other small guns. The reload button still works.")
                     .define("handRounds", true);
+            tiltMagazines = b.comment("Guns whose magazine rocks in and out like a real AK's: bring it in with its bottom tilted forward,",
+                            "then rock it back until it clicks; to take it out, grip it and rock it forward. A word matches that",
+                            "part of a gun id (ak: ak47, zenit_ak104), one with a _ the whole id. Empty = every magazine goes straight in.")
+                    .defineList("tiltMagazines", List.of("ak", "aks", "akm", "aksu", "rpk", "svd", "rd704", "type_81"), o -> o instanceof String);
             meleeThrust = b.comment("Jab the gun forward to hit with the stock or bayonet (TACZ melee).")
                     .define("meleeThrust", true);
             meleeThrustSpeed = b.comment("How fast (m/s) the gun has to move forward to count as a jab.")
@@ -192,6 +198,9 @@ public final class TaczVRConfig {
             lrMeleeSwing = b.comment("LesRaisins Tactical melee weapons in VR: swing to attack with the weapon's own attack (damage, combos,",
                             "sounds), thrust along the blade for its special attack, aimed with the hand. Off: Vivecraft's plain swing hit.")
                     .define("lrMeleeSwing", true);
+            lrItemsInHand = b.comment("Draw LesRaisins Tactical items (knives, grenades, medkits...) in your VR hand. Turn it off if a player body",
+                            "or resource pack already draws them there and you see two.")
+                    .define("lrItemsInHand", true);
             backDraw = b.comment("In VR, with no gun in the gun hand: reach over your shoulder with it and press grip to draw a gun from",
                             "your inventory (the one you held last). Vivecraft's backpack switch for that hand waits meanwhile.")
                     .define("backDraw", true);

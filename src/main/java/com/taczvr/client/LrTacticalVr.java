@@ -53,7 +53,8 @@ public final class LrTacticalVr {
 
     @SubscribeEvent
     public static void onRenderLevel(RenderLevelStageEvent event) {
-        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS || !TaczVRConfig.CLIENT.enabled.get()) {
+        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS || !TaczVRConfig.CLIENT.enabled.get()
+                || !TaczVRConfig.CLIENT.lrItemsInHand.get()) {
             return;
         }
         Minecraft mc = Minecraft.getInstance();
