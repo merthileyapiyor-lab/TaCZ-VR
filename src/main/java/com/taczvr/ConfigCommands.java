@@ -1,7 +1,9 @@
 package com.taczvr;
 
+import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import com.mojang.brigadier.builder.RequiredArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
@@ -9,7 +11,6 @@ import net.minecraft.commands.Commands;
 import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.network.chat.Component;
 import net.minecraftforge.common.ForgeConfigSpec;
-import net.minecraftforge.event.RegisterCommandsEvent;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
@@ -18,6 +19,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.function.Supplier;
 
 /**
  * Settings from chat. {@code /taczvr config} is your own (client) settings, {@code /taczvr server} the server's:
@@ -33,28 +35,49 @@ public final class ConfigCommands {
     }
 
     /**
-     * The server's half: {@code /taczvr server ...}. The client's own {@code /taczvr} doesn't know "server", so
-     * Forge passes it on to the server.
+     * Where the answers go. Fabric's client commands have another kind of source than the server's.
      */
-    public static void registerServer(RegisterCommandsEvent event) {
-        event.getDispatcher().register(Commands.literal("taczvr")
-                .then(node("server", TaczVRConfig.COMMON, TaczVRConfig.COMMON_SPEC, 2)));
+    public interface Replies<S> {
+        void success(S source, Supplier<Component> text, boolean tellOps);
+
+        void failure(S source, Component text);
+    }
+
+    private static final Replies<CommandSourceStack> SERVER_REPLIES = new Replies<>() {
+        @Override
+        public void success(CommandSourceStack source, Supplier<Component> text, boolean tellOps) {
+            source.sendSuccess(text, tellOps);
+        }
+
+        @Override
+        public void failure(CommandSourceStack source, Component text) {
+            source.sendFailure(text);
+        }
+    };
+
+    /**
+     * The server's half: {@code /taczvr server ...}. The client's own {@code /taczvr} passes it on, see
+     * {@code client.TaczVRCommands}.
+     */
+    public static void registerServer(CommandDispatcher<CommandSourceStack> dispatcher) {
+        dispatcher.register(Commands.literal("taczvr")
+                .then(node("server", TaczVRConfig.COMMON, TaczVRConfig.COMMON_SPEC, 2, SERVER_REPLIES)));
     }
 
     /**
      * @param holder        the object whose public config value fields are the settings, named by their field
      * @param setPermission the permission level needed to change one
      */
-    public static LiteralArgumentBuilder<CommandSourceStack> node(String literal, Object holder, ForgeConfigSpec spec,
-                                                                  int setPermission) {
+    public static <S extends SharedSuggestionProvider> LiteralArgumentBuilder<S> node(String literal, Object holder, ForgeConfigSpec spec,
+                                                                                      int setPermission, Replies<S> replies) {
         Map<String, ForgeConfigSpec.ConfigValue<?>> options = options(holder);
-        return Commands.literal(literal)
-                .executes(ctx -> list(ctx, literal, options))
-                .then(Commands.argument("setting", StringArgumentType.word())
+        return LiteralArgumentBuilder.<S>literal(literal)
+                .executes(ctx -> list(ctx, literal, options, replies))
+                .then(RequiredArgumentBuilder.<S, String>argument("setting", StringArgumentType.word())
                         .suggests((ctx, builder) -> SharedSuggestionProvider.suggest(options.keySet(), builder))
-                        .executes(ctx -> show(ctx, options, spec))
-                        .then(Commands.argument("value", StringArgumentType.greedyString())
-                                .executes(ctx -> set(ctx, options, spec, setPermission))));
+                        .executes(ctx -> show(ctx, options, spec, replies))
+                        .then(RequiredArgumentBuilder.<S, String>argument("value", StringArgumentType.greedyString())
+                                .executes(ctx -> set(ctx, options, spec, setPermission, replies))));
     }
 
     private static Map<String, ForgeConfigSpec.ConfigValue<?>> options(Object holder) {
@@ -71,50 +94,51 @@ public final class ConfigCommands {
         return options;
     }
 
-    private static int list(CommandContext<CommandSourceStack> ctx, String literal, Map<String, ForgeConfigSpec.ConfigValue<?>> options) {
+    private static <S> int list(CommandContext<S> ctx, String literal, Map<String, ForgeConfigSpec.ConfigValue<?>> options,
+                                Replies<S> replies) {
         StringBuilder text = new StringBuilder("TaCZ VR " + literal + " settings:");
         options.forEach((key, value) -> text.append('\n').append(key).append(" = ").append(format(value.get())));
-        ctx.getSource().sendSuccess(() -> Component.literal(text.toString()), false);
+        replies.success(ctx.getSource(), () -> Component.literal(text.toString()), false);
         return options.size();
     }
 
-    private static int show(CommandContext<CommandSourceStack> ctx, Map<String, ForgeConfigSpec.ConfigValue<?>> options,
-                            ForgeConfigSpec spec) {
+    private static <S> int show(CommandContext<S> ctx, Map<String, ForgeConfigSpec.ConfigValue<?>> options,
+                                ForgeConfigSpec spec, Replies<S> replies) {
         String key = StringArgumentType.getString(ctx, "setting");
         ForgeConfigSpec.ConfigValue<?> value = options.get(key);
         if (value == null) {
-            ctx.getSource().sendFailure(Component.literal("No setting called " + key));
+            replies.failure(ctx.getSource(), Component.literal("No setting called " + key));
             return 0;
         }
         String comment = spec.getRaw(value.getPath()) instanceof ForgeConfigSpec.ValueSpec valueSpec && valueSpec.getComment() != null
                 ? valueSpec.getComment().replace("\r", "") : "";
-        ctx.getSource().sendSuccess(() -> Component.literal(key + " = " + format(value.get()) + " (default " + format(value.getDefault()) + ")")
+        replies.success(ctx.getSource(), () -> Component.literal(key + " = " + format(value.get()) + " (default " + format(value.getDefault()) + ")")
                 .append(comment.isEmpty() ? Component.empty() : Component.literal("\n" + comment).withStyle(ChatFormatting.GRAY)), false);
         return 1;
     }
 
     @SuppressWarnings({"unchecked", "rawtypes"})
-    private static int set(CommandContext<CommandSourceStack> ctx, Map<String, ForgeConfigSpec.ConfigValue<?>> options,
-                           ForgeConfigSpec spec, int setPermission) {
+    private static <S extends SharedSuggestionProvider> int set(CommandContext<S> ctx, Map<String, ForgeConfigSpec.ConfigValue<?>> options,
+                                                                ForgeConfigSpec spec, int setPermission, Replies<S> replies) {
         String key = StringArgumentType.getString(ctx, "setting");
         ForgeConfigSpec.ConfigValue value = options.get(key);
         if (value == null) {
-            ctx.getSource().sendFailure(Component.literal("No setting called " + key));
+            replies.failure(ctx.getSource(), Component.literal("No setting called " + key));
             return 0;
         }
         if (!ctx.getSource().hasPermission(setPermission)) {
-            ctx.getSource().sendFailure(Component.literal("Only ops can change the server's settings"));
+            replies.failure(ctx.getSource(), Component.literal("Only ops can change the server's settings"));
             return 0;
         }
         String text = StringArgumentType.getString(ctx, "value").trim();
         Object parsed = parse(value.get(), text);
         if (parsed == null || !(spec.getRaw(value.getPath()) instanceof ForgeConfigSpec.ValueSpec valueSpec) || !valueSpec.test(parsed)) {
-            ctx.getSource().sendFailure(Component.literal("\"" + text + "\" doesn't fit " + key + " (now " + format(value.get()) + ")"));
+            replies.failure(ctx.getSource(), Component.literal("\"" + text + "\" doesn't fit " + key + " (now " + format(value.get()) + ")"));
             return 0;
         }
         value.set(parsed);
         value.save();
-        ctx.getSource().sendSuccess(() -> Component.literal(key + " = " + format(value.get())), true);
+        replies.success(ctx.getSource(), () -> Component.literal(key + " = " + format(value.get())), true);
         return 1;
     }
 

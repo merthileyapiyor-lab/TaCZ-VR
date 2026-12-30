@@ -1,0 +1,39 @@
+{
+  "schemaVersion": 1,
+  "id": "${mod_id}",
+  "version": "${mod_version}",
+  "name": "${mod_name}",
+  "description": "Vivecraft x TACZ compatibility.\n- VR players hold TACZ guns as real 3D models in their controller, with reload/shoot animations.\n- Bullets leave the muzzle in the direction the gun is pointing.\n- Two-handed grip by bringing the off-hand to the handguard.\n- Bring the sights to your eye to aim (tighter spread).\n- Automatic reload when the magazine is empty, or tap the magazine with the off-hand.\n- Everyone with this mod sees VR players holding their gun in 3D, pointing where they aim.",
+  "authors": [
+    "horio"
+  ],
+  "license": "MIT",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "com.taczvr.TaczVR"
+    ],
+    "client": [
+      "com.taczvr.client.ClientSetup"
+    ],
+    "voicechat": [
+      "com.taczvr.compat.RadioVoice"
+    ]
+  },
+  "mixins": [
+    "taczvr.mixins.json"
+  ],
+  "accessWidener": "taczvr.accesswidener",
+  "depends": {
+    "fabricloader": ">=0.17.2",
+    "minecraft": "1.20.1",
+    "java": ">=17",
+    "fabric-api": ">=0.92.0",
+    "forgeconfigapiport": ">=8.0.0",
+    "tacz": ">=1.0.2-"
+  },
+  "suggests": {
+    "vivecraft": "*",
+    "voicechat": "*"
+  }
+}

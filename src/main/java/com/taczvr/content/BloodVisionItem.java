@@ -4,7 +4,6 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
-import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.SlotAccess;
 import net.minecraft.world.entity.player.Player;
@@ -25,7 +24,7 @@ import java.util.List;
  * Blood vision goggles, worn as a helmet. While you hold your hand at the side of your head in VR (or hold the key),
  * every living thing nearby glows red through walls. The picture is drawn by {@code client.BloodVision}.
  */
-public class BloodVisionItem extends ArmorItem {
+public class BloodVisionItem extends ArmorItem implements TexturedArmor {
     private static final ArmorMaterial MATERIAL = new ArmorMaterial() {
         @Override
         public int getDurabilityForType(Type type) {
@@ -95,7 +94,7 @@ public class BloodVisionItem extends ArmorItem {
     }
 
     @Override
-    public String getArmorTexture(ItemStack stack, Entity entity, EquipmentSlot slot, String type) {
+    public String getArmorTexture() {
         return "taczvr:textures/models/armor/blood_vision_layer_1.png";
     }
 }

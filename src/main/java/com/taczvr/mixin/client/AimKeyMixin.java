@@ -3,7 +3,7 @@ package com.taczvr.mixin.client;
 import com.taczvr.TaczVRConfig;
 import com.taczvr.client.VrClient;
 import com.tacz.guns.client.input.AimKey;
-import net.minecraftforge.event.TickEvent;
+import net.minecraft.client.Minecraft;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -17,7 +17,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class AimKeyMixin {
 
     @Inject(method = "onAimHoldingPreInput", at = @At("HEAD"), cancellable = true)
-    private static void taczvr$vrOwnsAim(TickEvent.ClientTickEvent event, CallbackInfo ci) {
+    private static void taczvr$vrOwnsAim(Minecraft client, CallbackInfo ci) {
         if (TaczVRConfig.CLIENT.enabled.get() && TaczVRConfig.CLIENT.aimDownSights.get() && VrClient.isVRActive()) {
             ci.cancel();
         }

@@ -4,7 +4,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import com.taczvr.TaczVR;
 import com.taczvr.TaczVRConfig;
-import com.tacz.guns.compat.oculus.OculusCompat;
+import com.tacz.guns.compat.iris.IrisCompat;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.LevelRenderer;
@@ -17,9 +17,9 @@ import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.client.event.RenderLevelStageEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.registries.ForgeRegistries;
+import com.taczvr.forge.client.event.RenderLevelStageEvent;
+import com.taczvr.forge.eventbus.api.SubscribeEvent;
+import com.taczvr.forge.registries.ForgeRegistries;
 import com.taczvr.vr.VrPass;
 import com.taczvr.vr.VrPart;
 import com.taczvr.vr.VrPose;
@@ -58,7 +58,7 @@ public final class LrTacticalVr {
         }
         Minecraft mc = Minecraft.getInstance();
         LocalPlayer player = mc.player;
-        if (player == null || mc.level == null || !VrClient.isVRActive() || OculusCompat.isRenderShadow()) {
+        if (player == null || mc.level == null || !VrClient.isVRActive() || IrisCompat.isRenderShadow()) {
             return;
         }
         // in third person views the player model holds it the normal way

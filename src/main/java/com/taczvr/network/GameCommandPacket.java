@@ -3,7 +3,7 @@ package com.taczvr.network;
 import com.taczvr.server.GameManager;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraftforge.network.NetworkEvent;
+import com.taczvr.forge.network.NetworkEvent;
 
 import java.util.function.Supplier;
 

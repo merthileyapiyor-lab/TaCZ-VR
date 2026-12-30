@@ -7,8 +7,8 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.network.chat.Component;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
+import com.taczvr.forge.event.TickEvent;
+import com.taczvr.forge.eventbus.api.SubscribeEvent;
 import org.jetbrains.annotations.Nullable;
 
 /**

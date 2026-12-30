@@ -2,8 +2,8 @@ package com.taczvr.network;
 
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraftforge.network.NetworkEvent;
-import net.minecraftforge.network.PacketDistributor;
+import com.taczvr.forge.network.NetworkEvent;
+import com.taczvr.forge.network.PacketDistributor;
 
 import java.util.function.Supplier;
 

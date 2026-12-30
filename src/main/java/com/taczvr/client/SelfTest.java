@@ -1,5 +1,6 @@
 package com.taczvr.client;
 
+import cn.sh1rocu.tacz.api.mixin.ForcePoseInjection;
 import com.mojang.authlib.GameProfile;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.taczvr.TaczVR;
@@ -36,7 +37,7 @@ import net.minecraft.client.renderer.ItemInHandRenderer;
 import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.core.Direction;
 import net.minecraft.util.RandomSource;
-import net.minecraftforge.registries.RegistryObject;
+import com.taczvr.forge.registries.RegistryObject;
 import com.taczvr.network.GameCommandPacket;
 import com.taczvr.network.Net;
 import com.taczvr.network.HighFivePacket;
@@ -71,7 +72,6 @@ import com.tacz.guns.client.model.GunModelConstant;
 import com.tacz.guns.client.model.bedrock.BedrockModel;
 import com.tacz.guns.entity.EntityKineticBullet;
 import com.tacz.guns.resource.index.CommonGunIndex;
-import net.minecraft.client.MouseHandler;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.components.Button;
@@ -104,14 +104,14 @@ import net.minecraft.world.level.levelgen.WorldOptions;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.client.event.RenderLevelStageEvent;
-import net.minecraftforge.client.event.ScreenEvent;
-import net.minecraftforge.common.MinecraftForge;
-import net.minecraftforge.common.util.FakePlayer;
-import net.minecraftforge.common.util.FakePlayerFactory;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.event.entity.EntityJoinLevelEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
+import com.taczvr.forge.client.event.RenderLevelStageEvent;
+import com.taczvr.forge.client.event.ScreenEvent;
+import com.taczvr.forge.common.MinecraftForge;
+import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
+import net.fabricmc.fabric.api.entity.FakePlayer;
+import com.taczvr.forge.event.TickEvent;
+import cn.sh1rocu.tacz.api.event.EntityJoinLevelEvent;
+import com.taczvr.forge.eventbus.api.SubscribeEvent;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Quaternionf;
 import org.joml.Quaternionfc;
@@ -272,12 +272,12 @@ public final class SelfTest {
         patched("com.tacz.guns.client.event.RenderCrosshairEvent");
         patched("org.vivecraft.client_vr.gameplay.trackers.SwingTracker");
         patched("org.vivecraft.client_vr.gameplay.trackers.BackpackTracker");
-        patched("net.minecraft.client.renderer.ItemInHandRenderer");
+        patched(ItemInHandRenderer.class.getName());
         patched("com.tacz.guns.client.event.TickAnimationEvent");
         patched("com.tacz.guns.item.ModernKineticGunItem");
         patched("org.vivecraft.client_vr.VRData");
         patched("org.vivecraft.client_vr.provider.VRRenderer");
-        patched("net.minecraft.client.renderer.GameRenderer");
+        patched(net.minecraft.client.renderer.GameRenderer.class.getName());
         patched("org.vivecraft.client_vr.render.helpers.VRArmHelper");
         patched("org.vivecraft.client.render.VRPlayerModel");
         patched("org.vivecraft.client.render.VRPlayerModel_WithArms");
@@ -636,15 +636,31 @@ public final class SelfTest {
 
     // fake players are invulnerable and not in the player list, so they join through GameManager.start and fall
     // through GameManager.fall; the real player falls the normal way, by damage
+    /**
+     * Fabric's fake player says it has no team, whatever the scoreboard says. Real players do have one.
+     */
+    private static final class TeamPlayer extends FakePlayer {
+        TeamPlayer(net.minecraft.server.level.ServerLevel level, GameProfile profile) {
+            super(level, profile);
+        }
+
+        @Override
+        public net.minecraft.world.scores.Team getTeam() {
+            return this.getScoreboard().getPlayersTeam(this.getScoreboardName());
+        }
+    }
+
+    private static final java.util.Map<String, FakePlayer> GAMERS = new java.util.HashMap<>();
+
     private static FakePlayer gamer(ServerPlayer sp, String name) {
-        FakePlayer fake = FakePlayerFactory.get(sp.serverLevel(), new GameProfile(UUID.nameUUIDFromBytes(name.getBytes()), name));
+        FakePlayer fake = fake(sp, name);
         fake.setGameMode(GameType.SURVIVAL);
         fake.setPos(sp.getX() + 3.0, sp.getY(), sp.getZ());
         return fake;
     }
 
     private static FakePlayer fake(ServerPlayer sp, String name) {
-        return FakePlayerFactory.get(sp.serverLevel(), new GameProfile(UUID.nameUUIDFromBytes(name.getBytes()), name));
+        return GAMERS.computeIfAbsent(name, n -> new TeamPlayer(sp.serverLevel(), new GameProfile(UUID.nameUUIDFromBytes(n.getBytes()), n)));
     }
 
     private static void startGame(int mode, String... fakes) {
@@ -981,7 +997,7 @@ public final class SelfTest {
         sleep(3);
         run(mc -> {
             log("downed poses: server %s (forced %s), client %s (forced %s)", server(sp -> sp.getPose() + ""),
-                    server(sp -> sp.getForcedPose() + ""), mc.player.getPose(), mc.player.getForcedPose());
+                    server(sp -> ((ForcePoseInjection) sp).tacz$getForcedPose() + ""), mc.player.getPose(), ((ForcePoseInjection) mc.player).tacz$getForcedPose());
             boolean crawling = server(sp -> sp.getPose() == net.minecraft.world.entity.Pose.SWIMMING);
             check("downed: crawling (for you and for others)", crawling && mc.player.getPose() == net.minecraft.world.entity.Pose.SWIMMING,
                     mc.player.getPose().toString());
@@ -1624,7 +1640,7 @@ public final class SelfTest {
             String[] picked = server(sp -> {
                 Vec3 from = sp.getEyePosition();
                 Vec3 north = new Vec3(0.0, 0.0, -1.0);
-                FakePlayer other = FakePlayerFactory.get(sp.serverLevel(),
+                FakePlayer other = FakePlayer.get(sp.serverLevel(),
                         new GameProfile(UUID.nameUUIDFromBytes("taczvr_selftest_target".getBytes()), "LockTarget"));
                 other.setGameMode(GameType.SURVIVAL);
                 // 40 degrees to the right, 12 blocks out
@@ -1937,9 +1953,7 @@ public final class SelfTest {
             mc.options.hideGui = false;
             CreativeModeInventoryScreen screen = new CreativeModeInventoryScreen(mc.player, mc.player.connection.enabledFeatures(), true);
             mc.setScreen(screen);
-            Method select = CreativeModeInventoryScreen.class.getDeclaredMethod("selectTab", CreativeModeTab.class);
-            select.setAccessible(true);
-            select.invoke(screen, tab);
+            screen.selectTab(tab);
         });
         sleep(5);
         run(mc -> screenshot(mc, "taczvr_creative_tab.png"));
@@ -2184,10 +2198,10 @@ public final class SelfTest {
             check("night vision: green picture drawn", ScreenEffects.nightVisionFrames > framesBefore, "");
             screenshot(mc, "taczvr_night_vision.png");
             pressesBefore = ClientKeys.presses;
-            KeyMapping.click(ClientKeys.NIGHT_VISION.getKey());
+            KeyMapping.click(KeyBindingHelper.getBoundKeyOf(ClientKeys.NIGHT_VISION));
         });
         await("night vision: the key turns it off", 20, mc -> !server(sp -> sp.hasEffect(MobEffects.NIGHT_VISION)) && !ScreenEffects.nightVisionOn(),
-                () -> "presses " + (ClientKeys.presses - pressesBefore) + ", key " + ClientKeys.NIGHT_VISION.getKey()
+                () -> "presses " + (ClientKeys.presses - pressesBefore) + ", key " + KeyBindingHelper.getBoundKeyOf(ClientKeys.NIGHT_VISION)
                         + ", client head " + Minecraft.getInstance().player.getItemBySlot(EquipmentSlot.HEAD).getTag()
                         + ", server " + server(sp -> sp.getItemBySlot(EquipmentSlot.HEAD).getTag() + " effect " + sp.hasEffect(MobEffects.NIGHT_VISION)));
         sleep(3);
@@ -2494,7 +2508,7 @@ public final class SelfTest {
                 mc -> server(sp -> NightVisionItem.isOn(sp.getItemBySlot(EquipmentSlot.HEAD))) != nightVisionWasOn, () -> "");
         run(mc -> {
             VrClient.testPose = null;
-            KeyMapping.click(ClientKeys.NIGHT_VISION.getKey());
+            KeyMapping.click(KeyBindingHelper.getBoundKeyOf(ClientKeys.NIGHT_VISION));
         });
         await("dual vision: B switches night vision too", 20,
                 mc -> server(sp -> NightVisionItem.isOn(sp.getItemBySlot(EquipmentSlot.HEAD))) == nightVisionWasOn, () -> "");
@@ -2514,7 +2528,7 @@ public final class SelfTest {
      * the inventory, again lets go, use at the ground still puts the creature down. Only when Carry On is there.
      */
     private static void carryHook() {
-        if (!net.minecraftforge.fml.ModList.get().isLoaded("carryon")) {
+        if (!com.taczvr.forge.fml.ModList.get().isLoaded("carryon")) {
             log("Carry On not loaded: the grappling hook while carrying isn't tested");
             return;
         }
@@ -2542,6 +2556,10 @@ public final class SelfTest {
         run(mc -> {
             try {
                 carryKey[0] = (KeyMapping) Class.forName("tschipp.carryon.client.keybinds.CarryOnKeybinds").getField("carryKey").get(null);
+                if (carryKey[0].isUnbound()) {
+                    // without a key of its own, as it comes on Fabric, Carry On goes by sneaking
+                    carryKey[0] = mc.options.keyShift;
+                }
                 carryKey[0].setDown(true);
             } catch (ReflectiveOperationException e) {
                 log("carry on key: %s", e);
@@ -2631,7 +2649,7 @@ public final class SelfTest {
      * (-Prundir=run-nullvr) the HUD panel is read back: see-through with the fix, black without it.
      */
     private static void enhancedVisuals() {
-        if (!net.minecraftforge.fml.ModList.get().isLoaded("enhancedvisuals")) {
+        if (!com.taczvr.forge.fml.ModList.get().isLoaded("enhancedvisuals")) {
             log("EnhancedVisuals not loaded: its VR fix isn't tested");
             return;
         }
@@ -2728,8 +2746,8 @@ public final class SelfTest {
      * Measures the HUD as it's just been drawn, after everything else drawing on it (EnhancedVisuals too). In VR that's
      * Vivecraft's HUD panel.
      */
-    @SubscribeEvent(priority = net.minecraftforge.eventbus.api.EventPriority.LOWEST)
-    public static void onGuiDrawn(net.minecraftforge.client.event.RenderGuiEvent.Post event) {
+    @SubscribeEvent(priority = com.taczvr.forge.eventbus.api.EventPriority.LOWEST)
+    public static void onGuiDrawn(com.taczvr.forge.client.event.RenderGuiEvent.Post event) {
         guiEvents++;
         if (!captureGui || !realVr()) {
             return;
@@ -2835,7 +2853,7 @@ public final class SelfTest {
             give(InteractionHand.OFF_HAND, ItemStack.EMPTY);
             give(InteractionHand.MAIN_HAND, GunItemBuilder.create().setId(AK).setAmmoCount(30).setAmmoInBarrel(true).build());
             nullVrHands(false);
-            log("shader look: shader pack %s", com.tacz.guns.compat.oculus.OculusCompat.isUsingRenderPack() ? "on" : "off");
+            log("shader look: shader pack %s", com.tacz.guns.compat.iris.IrisCompat.isUsingRenderPack() ? "on" : "off");
         });
         // the pack compiles its programs on the first frames
         sleep(60);
@@ -2866,7 +2884,7 @@ public final class SelfTest {
     }
 
     private static void eyeShot(Minecraft mc, String what, com.mojang.blaze3d.pipeline.RenderTarget target) {
-        String name = "taczvr_shaders_" + (com.tacz.guns.compat.oculus.OculusCompat.isUsingRenderPack() ? "pack" : "nopack")
+        String name = "taczvr_shaders_" + (com.tacz.guns.compat.iris.IrisCompat.isUsingRenderPack() ? "pack" : "nopack")
                 + "_" + what + ".png";
         Screenshot.grab(mc.gameDirectory, name, target, message -> log("%s: %s", name, message.getString()));
     }
@@ -2897,11 +2915,11 @@ public final class SelfTest {
      * controller is moved in front of the eyes pointing left, so the hand is seen from its side, then put back.
      */
     private static void lrHandLook() {
-        if (!realVr() || !net.minecraftforge.fml.ModList.get().isLoaded("lrtactical")) {
+        if (!realVr() || !com.taczvr.forge.fml.ModList.get().isLoaded("lrtactical")) {
             log("LesRaisins hand look: needs Vivecraft really in VR and LesRaisins");
             return;
         }
-        boolean delta = net.minecraftforge.fml.ModList.get().isLoaded("delta_wt");
+        boolean delta = com.taczvr.forge.fml.ModList.get().isLoaded("delta_wt");
         String[][] items = {{"melee", "MeleeWeaponId", "dagger"}, {"melee", "MeleeWeaponId", "karambit"},
                 {"melee", "MeleeWeaponId", "baseball_bat"}, {"throwable", "ThrowableId", "m67"},
                 {"consumable", "ConsumableId", "ai2"}, {"melee", "MeleeWeaponId", "delta_wt:silencefd"},
@@ -2940,11 +2958,11 @@ public final class SelfTest {
      * own swing off, the pig ahead hit by LesRaisins' attack.
      */
     private static void lrSwingNullVr() {
-        if (!realVr() || !net.minecraftforge.fml.ModList.get().isLoaded("lrtactical")) {
+        if (!realVr() || !com.taczvr.forge.fml.ModList.get().isLoaded("lrtactical")) {
             log("LesRaisins swing in NullVR: needs Vivecraft really in VR and LesRaisins");
             return;
         }
-        String knife = net.minecraftforge.fml.ModList.get().isLoaded("delta_wt") ? "delta_wt:mercy" : "dagger";
+        String knife = com.taczvr.forge.fml.ModList.get().isLoaded("delta_wt") ? "delta_wt:mercy" : "dagger";
         org.joml.Vector3f[][] at = new org.joml.Vector3f[1][];
         run(mc -> {
             VrCommon.testForceVr = false;
@@ -3213,7 +3231,7 @@ public final class SelfTest {
      * away who carries a radio, through Simple Voice Chat.
      */
     private static void radio() {
-        if (!net.minecraftforge.fml.ModList.get().isLoaded("voicechat")) {
+        if (!com.taczvr.forge.fml.ModList.get().isLoaded("voicechat")) {
             run(mc -> log("radio: Simple Voice Chat not installed, skipped"));
             return;
         }
@@ -3335,8 +3353,8 @@ public final class SelfTest {
                 BakedModel model = mc.getItemRenderer().getModel(stack, mc.level, null, 0);
                 String name = item.getId().getPath();
                 boolean missing = model == mc.getModelManager().getMissingModel();
-                float hand = depth(model.applyTransform(ItemDisplayContext.FIRST_PERSON_RIGHT_HAND, new PoseStack(), false));
-                float gui = depth(model.applyTransform(ItemDisplayContext.GUI, new PoseStack(), false));
+                float hand = depth(GuiItemModels.pick(mc.getModelManager(), stack, ItemDisplayContext.FIRST_PERSON_RIGHT_HAND, model));
+                float gui = depth(GuiItemModels.pick(mc.getModelManager(), stack, ItemDisplayContext.GUI, model));
                 check("3D: " + name + " is 3D in the hand", !missing && hand > 0.1F, String.format(Locale.ROOT, "depth %.3f", hand));
                 check("3D: " + name + " keeps its flat inventory picture", gui < 0.07F, String.format(Locale.ROOT, "depth %.3f", gui));
             }
@@ -3469,7 +3487,7 @@ public final class SelfTest {
             check("Vivecraft's hands on: hand on the gun again", VrGunRenderer.drawsGunHands(mc.player), "");
             StringBuilder modes = new StringBuilder(TaczVRCommands.handsMode());
             for (int i = 0; i < 3; i++) {
-                net.minecraftforge.client.ClientCommandHandler.runCommand("taczvr hands");
+                mc.player.connection.sendCommand("taczvr hands");
                 modes.append(" > ").append(TaczVRCommands.handsMode());
             }
             check("/taczvr hands: on gun > vivecraft > none > on gun", "on gun > vivecraft > none > on gun".contentEquals(modes),
@@ -4361,7 +4379,7 @@ public final class SelfTest {
     private static void handoff() {
         run(mc -> {
             boolean[] r = server(sp -> {
-                FakePlayer other = FakePlayerFactory.get(sp.serverLevel(),
+                FakePlayer other = FakePlayer.get(sp.serverLevel(),
                         new GameProfile(UUID.nameUUIDFromBytes("taczvr_selftest".getBytes()), "TaczVRTest"));
                 other.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
                 boolean dirt = HandoffPacket.canHandOff(new ItemStack(Items.DIRT));
@@ -4527,13 +4545,7 @@ public final class SelfTest {
      * Outside VR the window may not have focus; TACZ only shoots with a grabbed mouse, like it is in VR.
      */
     private static void grabMouse(Minecraft mc) {
-        try {
-            Field field = MouseHandler.class.getDeclaredField("mouseGrabbed");
-            field.setAccessible(true);
-            field.setBoolean(mc.mouseHandler, true);
-        } catch (Throwable t) {
-            log("could not mark the mouse grabbed: %s", t);
-        }
+        mc.mouseHandler.mouseGrabbed = true;
     }
 
     // --- step helpers ---
@@ -4660,7 +4672,7 @@ public final class SelfTest {
     }
 
     private static ItemStack lrItem(String type, String tag, String id) {
-        net.minecraft.world.item.Item item = net.minecraftforge.registries.ForgeRegistries.ITEMS.getValue(new ResourceLocation("lrtactical", type));
+        net.minecraft.world.item.Item item = com.taczvr.forge.registries.ForgeRegistries.ITEMS.getValue(new ResourceLocation("lrtactical", type));
         ItemStack stack = new ItemStack(item);
         // a pack's own items carry their namespace already (delta_wt:mercy)
         stack.getOrCreateTag().putString(tag, id.contains(":") ? id : "lrtactical:" + id);
@@ -4672,11 +4684,11 @@ public final class SelfTest {
      * one (DeltaForce's Mercy hits x1.5 with it), a slow move does nothing, and the trigger attacks too.
      */
     private static void lrMelee() {
-        if (!net.minecraftforge.fml.ModList.get().isLoaded("lrtactical")) {
+        if (!com.taczvr.forge.fml.ModList.get().isLoaded("lrtactical")) {
             run(mc -> log("LesRaisins not installed, VR melee skipped"));
             return;
         }
-        boolean delta = net.minecraftforge.fml.ModList.get().isLoaded("delta_wt");
+        boolean delta = com.taczvr.forge.fml.ModList.get().isLoaded("delta_wt");
         String knife = delta ? "delta_wt:mercy" : "dagger";
         // the hand a bit low and to the right, the blade tilted down at a pig 1.4 m ahead
         Quaternionf down = new Quaternionf().rotationX((float) Math.toRadians(-35.0));
@@ -4782,7 +4794,7 @@ public final class SelfTest {
      * hand rendering, so in VR we draw them at the controller. Flat screen stays LesRaisins' own.
      */
     private static void lesRaisins() {
-        if (!net.minecraftforge.fml.ModList.get().isLoaded("lrtactical")) {
+        if (!com.taczvr.forge.fml.ModList.get().isLoaded("lrtactical")) {
             run(mc -> log("LesRaisins not installed, skipped"));
             return;
         }
@@ -4835,7 +4847,7 @@ public final class SelfTest {
             run(mc -> screenshot(mc, "taczvr_lr_vr_" + item[2] + ".png"));
         }
         // DeltaForce Melee Pack: its knives are LesRaisins melee items from a pack, asked for on CurseForge
-        if (net.minecraftforge.fml.ModList.get().isLoaded("delta_wt")) {
+        if (com.taczvr.forge.fml.ModList.get().isLoaded("delta_wt")) {
             for (String knife : new String[]{"cobra_vanguard", "mercy", "annihil", "quenching", "treasure_kn"}) {
                 run(mc -> {
                     give(InteractionHand.MAIN_HAND, lrItem("melee", "MeleeWeaponId", "delta_wt:" + knife));

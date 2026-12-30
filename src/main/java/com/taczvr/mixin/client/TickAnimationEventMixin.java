@@ -7,7 +7,6 @@ import com.tacz.guns.client.animation.statemachine.GunAnimationConstant;
 import com.tacz.guns.client.event.TickAnimationEvent;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraftforge.event.TickEvent;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -21,8 +20,10 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(value = TickAnimationEvent.class, remap = false)
 public abstract class TickAnimationEventMixin {
 
-    @Inject(method = "tickAnimation(Lnet/minecraftforge/event/TickEvent$ClientTickEvent;)V", at = @At("HEAD"), cancellable = true)
-    private static void taczvr$noMovementSway(TickEvent.ClientTickEvent event, CallbackInfo ci) {
+    // TaCZ has a second tickAnimation, for frames. Named both ways: in the dev client Minecraft has its real name, in the
+    // game its intermediary one, and nothing remaps a method of TaCZ
+    @Inject(method = {"tickAnimation(Lnet/minecraft/client/Minecraft;)V", "tickAnimation(Lnet/minecraft/class_310;)V"}, at = @At("HEAD"), cancellable = true)
+    private static void taczvr$noMovementSway(Minecraft client, CallbackInfo ci) {
         if (!TaczVRConfig.CLIENT.enabled.get() || !VrClient.isVRActive()) {
             return;
         }

@@ -2,16 +2,17 @@
 
 Hold [TaCZ](https://modrinth.com/mod/timeless-and-classics-zero) guns in [Vivecraft](https://modrinth.com/mod/vivecraft) VR: real 3D guns in your hands, aim down the barrel, two-handed grip, hand reloads and working scopes.
 
-Minecraft **1.20.1**, **Forge**. Also for **1.21.1 NeoForge** ([`neoforge-1.21.1` branch](https://github.com/merthileyapiyor-lab/TaCZ-VR/tree/neoforge-1.21.1)), **1.20.1 Fabric** ([`fabric-1.20.1`](https://github.com/merthileyapiyor-lab/TaCZ-VR/tree/fabric-1.20.1)) and **1.19.2 Forge** ([`1.19.2`](https://github.com/merthileyapiyor-lab/TaCZ-VR/tree/1.19.2)); all jars are in the same releases. [Türkçe açıklama: OKUBENI.md](OKUBENI.md)
+Minecraft **1.20.1**, **Fabric** (this branch is the port of the 1.20.1 Forge version, see [PORTING.md](PORTING.md)). A **1.19.2** version is on the [`1.19.2` branch](https://github.com/merthileyapiyor-lab/TaCZ-VR/tree/1.19.2), its jar is in the same releases.
 
 ## Install
 
 Put these in your `mods` folder:
 
-1. `taczvr-1.20.1-<version>.jar` (this mod, from [TaCZ-VR-releases](https://github.com/merthileyapiyor-lab/TaCZ-VR-releases/releases))
-2. [TaCZ](https://modrinth.com/mod/timeless-and-classics-zero) 1.1.8-hotfix or newer (1.2.0 works too)
-3. [Vivecraft](https://modrinth.com/mod/vivecraft) 1.20.1 Forge (built with 1.3.15)
-4. Optional: [Simple Voice Chat](https://modrinth.com/plugin/simple-voice-chat) 1.20.1, for the radio
+1. `taczvr-1.20.1-fabric-<version>.jar` (this mod, from [TaCZ-VR-releases](https://github.com/merthileyapiyor-lab/TaCZ-VR-releases/releases))
+2. [TaCZ: Refabricated](https://modrinth.com/mod/tacz-refabricated) 1.20.1, 1.0.2 or newer
+3. [Fabric API](https://modrinth.com/mod/fabric-api) and [Forge Config API Port](https://modrinth.com/mod/forge-config-api-port) 8.0.3 for 1.20.1
+4. [Vivecraft](https://modrinth.com/mod/vivecraft) 1.20.1 Fabric (built with 1.3.15)
+5. Optional: [Simple Voice Chat](https://modrinth.com/plugin/simple-voice-chat) 1.20.1, for the radio
 
 **Updates:** new versions come out on CurseForge and on [TaCZ-VR-releases](https://github.com/merthileyapiyor-lab/TaCZ-VR-releases/releases). The mod doesn't update itself.
 
@@ -44,10 +45,10 @@ On a server the mod goes **on the server too**, because bullet direction, magazi
 - **Hit feedback:** your arm buzzes on a hit, stronger on headshots, long on kills (`hitFeedback`).
 - **VR comfort:** no camera-turning recoil and no walking sway. The gun kicks up and buzzes instead. No HUD crosshair.
 - **Which part fits which gun:** in VR, a small label above your hand shows whether the part you're holding fits the gun in your hand, and which guns in your inventory it fits (`attachmentHints`).
-- **AK magazines rock in:** guns of the AK family (`ak47`, `ak74m`, `rpk`, `svd`, gun packs' AKs too) take their magazine like the real thing. Bring it to the well with its bottom tilted forward so it hooks in, then rock it back until it clicks. To take it out, grip it and rock it forward. `/taczvr config tiltMagazines` lists the guns; `none` makes every magazine go straight in.
-- **Two knives in your hand?** If a player body or resource pack already draws LesRaisins / DeltaForce items in your VR hand, `/taczvr config lrItemsInHand off` hides ours.
 - **By hand or automatic?** The first time you start in VR the mod asks how you want to reload; `/taczvr reload` asks again. **By hand** is all by hand: the reload button (A) only drops the magazine, the new one comes out of the pocket on your belt (on the side of the hand that doesn't hold the gun, you can see it there while your gun needs it and your inventory has the ammo), you put it in and rack the gun if its chamber is empty. **Automatic** reloads by itself when the gun is empty.
 - **Rounds by hand:** guns with no magazine to change (revolvers, tube shotguns, bolt actions) take loose rounds from the same pocket: hold grip and touch the gun, one round or a handful per touch. `handRounds = false` turns it off.
+- **AK magazines rock in:** guns of the AK family (`ak47`, `ak74m`, `rpk`, `svd`, gun packs' AKs too) take their magazine like the real thing. Bring it to the well with its bottom tilted forward so it hooks in, then rock it back until it clicks. To take it out, grip it and rock it forward. `/taczvr config tiltMagazines` lists the guns; `none` makes every magazine go straight in.
+- **Two knives in your hand?** If a player body or resource pack already draws LesRaisins / DeltaForce items in your VR hand, `/taczvr config lrItemsInHand off` hides ours.
 - **Gun on your back:** with no gun in your gun hand, reach over your shoulder with it and press grip: the gun you held last comes into your hand with a buzz, selected in the hotbar or swapped in from the rest of the inventory. The gun hand is your main hand (the left one when left-handed). Vivecraft's backpack switch for that hand waits meanwhile; `backDraw = false` turns it off.
 - **Dual pistols:** a gun in each hand; the left one fires with the left trigger and **A** reloads both (`dualWield`).
 - **Left-handed players:** with Main Hand: Left, the flat-screen first-person gun is mirrored, others see the gun in your left hand, and in VR the arms swap (`leftHandedGuns`).
@@ -124,13 +125,13 @@ Everything else is in `config/taczvr-client.toml` and `config/taczvr-common.toml
 
 ## Building
 
-Needs JDK 17. Gradle downloads TaCZ, Vivecraft and Simple Voice Chat from Modrinth's maven.
+Built for Java 17; Gradle itself runs on Java 25 and fetches it if needed. Gradle downloads TaCZ, Vivecraft and Simple Voice Chat from Modrinth's maven.
 
 ```
 ./gradlew build
 ```
 
-The jar is `build/libs/taczvr-1.20.1-<version>.jar`.
+The jar is `build/libs/taczvr-1.20.1-fabric-<version>.jar`.
 
 `./gradlew runClient` starts a dev client. `./gradlew runClient -Pselftest` runs the built-in self-test: it fakes VR poses and checks shooting, reloading, attachments, the items and the game modes, then closes the client. `-Ptestonly=hook` (also `models`, `deagle`, `zombie`, `hint`, `lr`, `backdraw`) runs only one part. `-Ptestonly=gunpacks -Prundir=run-gunpacks` holds, aims and fires every gun of the gun packs in `run-gunpacks/tacz` (`-Ppacks=ccrp,ww2` for only some), in a game folder of its own so the packs don't change the other checks. `-Pnovoice` starts without Simple Voice Chat. `-Pshaders -Ptestonly=shaders -Prundir=run-shaders` adds Oculus and Embeddium from `libs/` and saves VR eye pictures of a gun and a scope with a shader pack (the same without `-Pshaders` in `run-nullvr`, to compare).
 

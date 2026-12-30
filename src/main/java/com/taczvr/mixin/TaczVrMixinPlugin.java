@@ -1,6 +1,6 @@
 package com.taczvr.mixin;
 
-import net.minecraftforge.fml.loading.FMLLoader;
+import net.fabricmc.loader.api.FabricLoader;
 import org.objectweb.asm.tree.ClassNode;
 import org.spongepowered.asm.mixin.extensibility.IMixinConfigPlugin;
 import org.spongepowered.asm.mixin.extensibility.IMixinInfo;
@@ -32,8 +32,8 @@ public class TaczVrMixinPlugin implements IMixinConfigPlugin {
 
     @Override
     public void onLoad(String mixinPackage) {
-        this.vivecraft = FMLLoader.getLoadingModList().getModFileById("vivecraft") != null;
-        this.enhancedVisuals = FMLLoader.getLoadingModList().getModFileById("enhancedvisuals") != null;
+        this.vivecraft = FabricLoader.getInstance().isModLoaded("vivecraft");
+        this.enhancedVisuals = FabricLoader.getInstance().isModLoaded("enhancedvisuals");
     }
 
     @Override

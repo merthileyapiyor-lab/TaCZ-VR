@@ -9,7 +9,6 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.blaze3d.vertex.VertexSorting;
-import com.taczvr.TaczVR;
 import com.taczvr.content.NightVisionItem;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -17,10 +16,9 @@ import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.EquipmentSlot;
-import net.minecraftforge.client.event.RegisterGuiOverlaysEvent;
-import net.minecraftforge.client.event.RenderLevelStageEvent;
-import net.minecraftforge.client.gui.overlay.ForgeGui;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
+import com.taczvr.forge.client.event.RenderLevelStageEvent;
+import com.taczvr.forge.eventbus.api.SubscribeEvent;
+import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
 import org.joml.Matrix4f;
 
 /**
@@ -74,14 +72,14 @@ public final class ScreenEffects {
         return mc.player != null && NightVisionItem.isOn(mc.player.getItemBySlot(EquipmentSlot.HEAD));
     }
 
-    public static void onRegisterOverlays(RegisterGuiOverlaysEvent event) {
-        event.registerAboveAll(TaczVR.MOD_ID + "_flash", ScreenEffects::renderGui);
+    static void registerOverlay() {
+        HudRenderCallback.EVENT.register(ScreenEffects::renderGui);
     }
 
-    private static void renderGui(ForgeGui gui, GuiGraphics graphics, float partialTick, int width, int height) {
+    private static void renderGui(GuiGraphics graphics, float partialTick) {
         float alpha = VrClient.isVRActive() ? 0.0F : flashAlpha(partialTick);
         if (alpha > 0.0F) {
-            graphics.fill(0, 0, width, height, ((int) (alpha * 255.0F) << 24) | 0xFFFFFF);
+            graphics.fill(0, 0, graphics.guiWidth(), graphics.guiHeight(), ((int) (alpha * 255.0F) << 24) | 0xFFFFFF);
             flashFramesFlat++;
         }
     }

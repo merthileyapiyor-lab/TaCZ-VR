@@ -1,7 +1,7 @@
 package com.taczvr;
 
 import com.mojang.logging.LogUtils;
-import com.taczvr.client.ClientSetup;
+import com.taczvr.forge.FabricEvents;
 import com.taczvr.network.Net;
 import com.taczvr.content.KnifeItem;
 import com.taczvr.content.ModContent;
@@ -14,26 +14,26 @@ import com.taczvr.server.OffhandGunServer;
 import com.taczvr.server.ServerAimStore;
 import com.taczvr.server.ServerAssist;
 import com.taczvr.server.ShieldBlock;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.common.MinecraftForge;
-import net.minecraftforge.fml.ModLoadingContext;
-import net.minecraftforge.fml.common.Mod;
+import fuzs.forgeconfigapiport.api.config.v2.ForgeConfigRegistry;
+import net.fabricmc.api.ModInitializer;
+import com.taczvr.forge.common.MinecraftForge;
 import net.minecraftforge.fml.config.ModConfig;
-import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
-import net.minecraftforge.fml.loading.FMLEnvironment;
 import org.slf4j.Logger;
 
-@Mod(TaczVR.MOD_ID)
-public class TaczVR {
+/**
+ * Both sides' entry point, the client's own part is {@code client.ClientSetup}.
+ */
+public class TaczVR implements ModInitializer {
     public static final String MOD_ID = "taczvr";
     public static final Logger LOGGER = LogUtils.getLogger();
 
-    public TaczVR() {
-        ModLoadingContext.get().registerConfig(ModConfig.Type.CLIENT, TaczVRConfig.CLIENT_SPEC);
-        ModLoadingContext.get().registerConfig(ModConfig.Type.COMMON, TaczVRConfig.COMMON_SPEC);
+    @Override
+    public void onInitialize() {
+        ForgeConfigRegistry.INSTANCE.register(MOD_ID, ModConfig.Type.CLIENT, TaczVRConfig.CLIENT_SPEC);
+        ForgeConfigRegistry.INSTANCE.register(MOD_ID, ModConfig.Type.COMMON, TaczVRConfig.COMMON_SPEC);
         com.taczvr.vr.VrBackends.init();
 
-        ModContent.register(FMLJavaModLoadingContext.get().getModEventBus());
+        ModContent.register();
         Net.register();
         MinecraftForge.EVENT_BUS.register(ServerAimStore.class);
         MinecraftForge.EVENT_BUS.register(ServerAssist.class);
@@ -46,10 +46,6 @@ public class TaczVR {
         MinecraftForge.EVENT_BUS.register(NightVisionItem.class);
         MinecraftForge.EVENT_BUS.register(RadioState.class);
         MinecraftForge.EVENT_BUS.register(com.taczvr.content.GrappleEntity.class);
-        MinecraftForge.EVENT_BUS.addListener(ConfigCommands::registerServer);
-
-        if (FMLEnvironment.dist == Dist.CLIENT) {
-            ClientSetup.init();
-        }
+        FabricEvents.init();
     }
 }

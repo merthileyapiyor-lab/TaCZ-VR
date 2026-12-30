@@ -6,25 +6,24 @@ import com.taczvr.client.interact.BackDrawModule;
 import com.taczvr.client.interact.HandoffModule;
 import com.taczvr.client.interact.MagazineModule;
 import com.taczvr.client.interact.NightVisionModule;
-import net.minecraftforge.eventbus.api.IEventBus;
 import com.taczvr.content.ModContent;
-import net.minecraftforge.client.event.EntityRenderersEvent;
-import net.minecraftforge.common.MinecraftForge;
-import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
+import com.taczvr.forge.client.FabricClientEvents;
+import com.taczvr.forge.common.MinecraftForge;
 import com.taczvr.vr.VrBackends;
+import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
+import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
 
 import java.util.List;
 
-public final class ClientSetup {
+public final class ClientSetup implements ClientModInitializer {
     /**
      * Set once the VR mod asked for our grip modules.
      */
     public static volatile boolean modulesRegistered = false;
 
-    private ClientSetup() {
-    }
-
-    public static void init() {
+    @Override
+    public void onInitializeClient() {
         MinecraftForge.EVENT_BUS.register(VrGunController.class);
         MinecraftForge.EVENT_BUS.register(VrGunRenderer.class);
         MinecraftForge.EVENT_BUS.register(RemoteGunEffects.class);
@@ -45,11 +44,13 @@ public final class ClientSetup {
         MinecraftForge.EVENT_BUS.register(LrMeleeVr.class);
         MinecraftForge.EVENT_BUS.register(AttachmentHint.class);
         MinecraftForge.EVENT_BUS.register(ReloadQuestion.class);
-        MinecraftForge.EVENT_BUS.addListener(TaczVRCommands::register);
-        IEventBus modBus = FMLJavaModLoadingContext.get().getModEventBus();
-        modBus.addListener(ClientSetup::onRegisterRenderers);
-        modBus.addListener(ScreenEffects::onRegisterOverlays);
-        modBus.addListener(ClientKeys::onRegisterKeys);
+        FabricClientEvents.init();
+        ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) -> TaczVRCommands.register(dispatcher));
+        EntityRendererRegistry.register(ModContent.GRENADE_ENTITY.get(), GrenadeRenderer::new);
+        EntityRendererRegistry.register(ModContent.GRAPPLE_ENTITY.get(), GrappleClient.Renderer::new);
+        GuiItemModels.register();
+        ScreenEffects.registerOverlay();
+        ClientKeys.registerKeys();
         VrBackends.initClient();
         // SelfTest drives Vivecraft directly, it can't even load without it
         if (VrBackends.isVivecraft()) {
@@ -60,10 +61,5 @@ public final class ClientSetup {
         } catch (Throwable t) {
             TaczVR.LOGGER.error("Could not register VR interactions, hand-off and mounting attachments by hand won't work", t);
         }
-    }
-
-    private static void onRegisterRenderers(EntityRenderersEvent.RegisterRenderers event) {
-        event.registerEntityRenderer(ModContent.GRENADE_ENTITY.get(), GrenadeRenderer::new);
-        event.registerEntityRenderer(ModContent.GRAPPLE_ENTITY.get(), GrappleClient.Renderer::new);
     }
 }

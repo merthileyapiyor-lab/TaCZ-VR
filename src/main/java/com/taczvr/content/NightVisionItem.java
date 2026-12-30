@@ -8,7 +8,6 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
-import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.SlotAccess;
 import net.minecraft.world.entity.player.Player;
@@ -21,8 +20,8 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.level.Level;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
+import com.taczvr.forge.event.TickEvent;
+import com.taczvr.forge.eventbus.api.SubscribeEvent;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
@@ -31,7 +30,7 @@ import java.util.List;
  * Night vision goggles, worn as a helmet. On, they give night vision with a green picture. Switch them with the key
  * (N) or in VR by touching them with a hand and pressing grip.
  */
-public class NightVisionItem extends ArmorItem {
+public class NightVisionItem extends ArmorItem implements TexturedArmor {
     private static final String OFF = "Off";
     // refreshed before it gets short, night vision flickers in its last 10 seconds
     private static final int EFFECT_TICKS = 400;
@@ -113,7 +112,7 @@ public class NightVisionItem extends ArmorItem {
     }
 
     @Override
-    public String getArmorTexture(ItemStack stack, Entity entity, EquipmentSlot slot, String type) {
+    public String getArmorTexture() {
         return "taczvr:textures/models/armor/night_vision_layer_1.png";
     }
 

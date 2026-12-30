@@ -3,9 +3,9 @@ package com.taczvr.network;
 import com.taczvr.client.GrappleClient;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.fml.DistExecutor;
-import net.minecraftforge.network.NetworkEvent;
+import net.fabricmc.api.EnvType;
+import com.taczvr.forge.fml.DistExecutor;
+import com.taczvr.forge.network.NetworkEvent;
 
 import java.util.function.Supplier;
 
@@ -27,7 +27,7 @@ public record GrapplePacket(boolean anchored, Vec3 at, boolean offHand) {
 
     public static void handle(GrapplePacket msg, Supplier<NetworkEvent.Context> ctxSupplier) {
         NetworkEvent.Context ctx = ctxSupplier.get();
-        ctx.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> GrappleClient.anchor(msg.anchored ? msg.at : null, msg.offHand)));
+        ctx.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(EnvType.CLIENT, () -> () -> GrappleClient.anchor(msg.anchored ? msg.at : null, msg.offHand)));
         ctx.setPacketHandled(true);
     }
 }

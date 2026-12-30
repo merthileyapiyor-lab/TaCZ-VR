@@ -17,7 +17,7 @@ import com.tacz.guns.client.model.BedrockGunModel;
 import com.tacz.guns.client.model.bedrock.BedrockPart;
 import com.tacz.guns.client.model.functional.MuzzleFlashRender;
 import com.tacz.guns.client.model.functional.ShellRender;
-import com.tacz.guns.compat.oculus.OculusCompat;
+import com.tacz.guns.compat.iris.IrisCompat;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.player.AbstractClientPlayer;
@@ -37,9 +37,9 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.client.event.RenderLevelStageEvent;
-import net.minecraftforge.client.event.RenderPlayerEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
+import com.taczvr.forge.client.event.RenderLevelStageEvent;
+import cn.sh1rocu.tacz.api.event.RenderPlayerEvent;
+import com.taczvr.forge.eventbus.api.SubscribeEvent;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Vector3d;
 import com.taczvr.vr.VrPass;
@@ -194,7 +194,7 @@ public final class VrGunRenderer {
             return;
         }
         Minecraft mc = Minecraft.getInstance();
-        if (mc.level == null || mc.player == null || OculusCompat.isRenderShadow()) {
+        if (mc.level == null || mc.player == null || IrisCompat.isRenderShadow()) {
             return;
         }
         Vec3 cam = event.getCamera().getPosition();

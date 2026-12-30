@@ -4,7 +4,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.taczvr.TaczVRConfig;
 import com.tacz.guns.api.item.IAttachment;
 import com.tacz.guns.api.item.IGun;
-import com.tacz.guns.compat.oculus.OculusCompat;
+import com.tacz.guns.compat.iris.IrisCompat;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -16,9 +16,9 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.client.event.RenderLevelStageEvent;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
+import com.taczvr.forge.client.event.RenderLevelStageEvent;
+import com.taczvr.forge.event.TickEvent;
+import com.taczvr.forge.eventbus.api.SubscribeEvent;
 import org.joml.Matrix4f;
 import com.taczvr.vr.VrPass;
 import com.taczvr.vr.VrPart;
@@ -117,7 +117,7 @@ public final class AttachmentHint {
         Minecraft mc = Minecraft.getInstance();
         LocalPlayer player = mc.player;
         VrPass pass = VrClient.currentPass();
-        if (player == null || OculusCompat.isRenderShadow() || pass != null && !pass.isFirstPerson()) {
+        if (player == null || IrisCompat.isRenderShadow() || pass != null && !pass.isFirstPerson()) {
             return;
         }
         VrPose pose = VrClient.renderPose(player);

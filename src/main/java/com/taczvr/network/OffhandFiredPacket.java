@@ -2,9 +2,9 @@ package com.taczvr.network;
 
 import com.taczvr.client.RemoteGunEffects;
 import net.minecraft.network.FriendlyByteBuf;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.fml.DistExecutor;
-import net.minecraftforge.network.NetworkEvent;
+import net.fabricmc.api.EnvType;
+import com.taczvr.forge.fml.DistExecutor;
+import com.taczvr.forge.network.NetworkEvent;
 
 import java.util.function.Supplier;
 
@@ -22,7 +22,7 @@ public record OffhandFiredPacket(int entityId) {
 
     public static void handle(OffhandFiredPacket msg, Supplier<NetworkEvent.Context> ctxSupplier) {
         NetworkEvent.Context ctx = ctxSupplier.get();
-        ctx.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> RemoteGunEffects.offhandFired(msg.entityId)));
+        ctx.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(EnvType.CLIENT, () -> () -> RemoteGunEffects.offhandFired(msg.entityId)));
         ctx.setPacketHandled(true);
     }
 }

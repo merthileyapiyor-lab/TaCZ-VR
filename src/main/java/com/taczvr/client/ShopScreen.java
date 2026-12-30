@@ -16,9 +16,9 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.registries.ForgeRegistries;
+import com.taczvr.forge.event.TickEvent;
+import com.taczvr.forge.eventbus.api.SubscribeEvent;
+import com.taczvr.forge.registries.ForgeRegistries;
 import org.lwjgl.glfw.GLFW;
 
 /**

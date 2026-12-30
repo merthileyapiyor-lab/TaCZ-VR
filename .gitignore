@@ -1,19 +1,15 @@
-# Gradle and ForgeGradle
 .gradle/
 build/
 out/
 run/
-
-# IDEs
+run-*/
 .idea/
 *.iml
-*.ipr
-*.iws
 .vscode/
 .settings/
 .classpath
 .project
 bin/
-
-# other mods' jars for the dev client, they're not ours to share
 libs/*.jar
+test-*.log*
+*.log

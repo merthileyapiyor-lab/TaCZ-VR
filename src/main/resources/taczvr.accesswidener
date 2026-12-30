@@ -1,0 +1,8 @@
+accessWidener v2 named
+
+# Forge makes these public
+accessible field net/minecraft/server/network/ServerGamePacketListenerImpl connection Lnet/minecraft/network/Connection;
+
+# only for the self-test: by name they'd only be found in the dev client
+accessible field net/minecraft/client/MouseHandler mouseGrabbed Z
+accessible method net/minecraft/client/gui/screens/inventory/CreativeModeInventoryScreen selectTab (Lnet/minecraft/world/item/CreativeModeTab;)V

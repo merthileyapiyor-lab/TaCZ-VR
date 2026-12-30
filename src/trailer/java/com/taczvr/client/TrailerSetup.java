@@ -1,16 +1,16 @@
 package com.taczvr.client;
 
 import com.taczvr.TaczVR;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.common.MinecraftForge;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
+import net.fabricmc.api.EnvType;
+import com.taczvr.forge.common.MinecraftForge;
+import com.taczvr.forge.eventbus.api.SubscribeEvent;
+import com.taczvr.forge.fml.common.Mod;
+import com.taczvr.forge.fml.event.lifecycle.FMLClientSetupEvent;
 
 /**
  * Only in the dev client with {@code -Ptrailer=<out.mp4>}: records {@link Trailer}.
  */
-@Mod.EventBusSubscriber(value = Dist.CLIENT, modid = TaczVR.MOD_ID, bus = Mod.EventBusSubscriber.Bus.MOD)
+@Mod.EventBusSubscriber(value = EnvType.CLIENT, modid = TaczVR.MOD_ID, bus = Mod.EventBusSubscriber.Bus.MOD)
 public final class TrailerSetup {
     private TrailerSetup() {
     }

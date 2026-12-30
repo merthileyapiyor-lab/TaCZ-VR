@@ -7,9 +7,9 @@ import com.taczvr.network.NvgTogglePacket;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.EquipmentSlot;
-import net.minecraftforge.client.event.RegisterKeyMappingsEvent;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
+import com.taczvr.forge.event.TickEvent;
+import com.taczvr.forge.eventbus.api.SubscribeEvent;
+import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import org.lwjgl.glfw.GLFW;
 
 /**
@@ -24,10 +24,10 @@ public final class ClientKeys {
     private ClientKeys() {
     }
 
-    public static void onRegisterKeys(RegisterKeyMappingsEvent event) {
-        event.register(NIGHT_VISION);
-        event.register(BloodVision.KEY);
-        event.register(ShopScreen.KEY);
+    public static void registerKeys() {
+        KeyBindingHelper.registerKeyBinding(NIGHT_VISION);
+        KeyBindingHelper.registerKeyBinding(BloodVision.KEY);
+        KeyBindingHelper.registerKeyBinding(ShopScreen.KEY);
     }
 
     @SubscribeEvent

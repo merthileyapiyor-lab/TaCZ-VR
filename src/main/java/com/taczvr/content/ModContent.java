@@ -1,19 +1,18 @@
 package com.taczvr.content;
 
 import com.taczvr.TaczVR;
-import net.minecraft.core.registries.Registries;
+import net.fabricmc.fabric.api.itemgroup.v1.FabricItemGroup;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.item.CreativeModeTab;
-import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Tiers;
-import net.minecraftforge.eventbus.api.IEventBus;
-import net.minecraftforge.registries.DeferredRegister;
-import net.minecraftforge.registries.ForgeRegistries;
-import net.minecraftforge.registries.RegistryObject;
+import com.taczvr.forge.registries.DeferredRegister;
+import com.taczvr.forge.registries.ForgeRegistries;
+import com.taczvr.forge.registries.RegistryObject;
 
 /**
  * Things this mod adds to the game, all in its own creative tab.
@@ -21,7 +20,7 @@ import net.minecraftforge.registries.RegistryObject;
 public final class ModContent {
     private static final DeferredRegister<Item> ITEMS = DeferredRegister.create(ForgeRegistries.ITEMS, TaczVR.MOD_ID);
     private static final DeferredRegister<EntityType<?>> ENTITIES = DeferredRegister.create(ForgeRegistries.ENTITY_TYPES, TaczVR.MOD_ID);
-    private static final DeferredRegister<CreativeModeTab> TABS = DeferredRegister.create(Registries.CREATIVE_MODE_TAB, TaczVR.MOD_ID);
+    private static final DeferredRegister<CreativeModeTab> TABS = DeferredRegister.create(BuiltInRegistries.CREATIVE_MODE_TAB, TaczVR.MOD_ID);
 
     public static final RegistryObject<Item> GRENADE = ITEMS.register("grenade",
             () -> new GrenadeItem(new Item.Properties().stacksTo(16), GrenadeItem.Kind.FRAG));
@@ -51,10 +50,9 @@ public final class ModContent {
             () -> EntityType.Builder.<GrappleEntity>of(GrappleEntity::new, MobCategory.MISC)
                     .sized(0.25F, 0.25F).clientTrackingRange(8).updateInterval(1).build("grapple"));
 
-    public static final RegistryObject<CreativeModeTab> TAB = TABS.register("main", () -> CreativeModeTab.builder()
+    public static final RegistryObject<CreativeModeTab> TAB = TABS.register("main", () -> FabricItemGroup.builder()
             .title(Component.translatable("itemGroup.taczvr"))
             .icon(() -> new ItemStack(LOGO.get()))
-            .withTabsBefore(CreativeModeTabs.SPAWN_EGGS)
             .displayItems((parameters, output) -> {
                 output.accept(GRENADE.get());
                 output.accept(FLASHBANG.get());
@@ -72,9 +70,9 @@ public final class ModContent {
     private ModContent() {
     }
 
-    public static void register(IEventBus modBus) {
-        ITEMS.register(modBus);
-        ENTITIES.register(modBus);
-        TABS.register(modBus);
+    public static void register() {
+        ITEMS.register();
+        ENTITIES.register();
+        TABS.register();
     }
 }

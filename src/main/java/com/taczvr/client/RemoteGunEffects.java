@@ -19,9 +19,9 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.LogicalSide;
+import com.taczvr.forge.client.event.ClientPlayerNetworkEvent;
+import com.taczvr.forge.eventbus.api.SubscribeEvent;
+import cn.sh1rocu.tacz.api.LogicalSide;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.HashMap;

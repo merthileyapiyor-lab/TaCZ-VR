@@ -22,12 +22,12 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.event.entity.EntityJoinLevelEvent;
-import net.minecraftforge.event.entity.player.PlayerEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.LogicalSide;
-import net.minecraftforge.network.PacketDistributor;
+import com.taczvr.forge.event.TickEvent;
+import cn.sh1rocu.tacz.api.event.EntityJoinLevelEvent;
+import cn.sh1rocu.tacz.api.event.PlayerEvent;
+import com.taczvr.forge.eventbus.api.SubscribeEvent;
+import cn.sh1rocu.tacz.api.LogicalSide;
+import com.taczvr.forge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;

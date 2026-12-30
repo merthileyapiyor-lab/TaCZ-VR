@@ -21,7 +21,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.scores.Objective;
 import net.minecraft.world.scores.Scoreboard;
 import net.minecraft.world.scores.criteria.ObjectiveCriteria;
-import net.minecraftforge.network.PacketDistributor;
+import com.taczvr.forge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -155,7 +155,7 @@ public final class ZombieShop {
     }
 
     private static void sendState(ServerPlayer player, boolean isOpen, int ticks) {
-        if (!(player instanceof net.minecraftforge.common.util.FakePlayer) && player.connection != null
+        if (!(player instanceof net.fabricmc.fabric.api.entity.FakePlayer) && player.connection != null
                 && Net.CHANNEL.isRemotePresent(player.connection.connection)) {
             Net.CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new ShopStatePacket(isOpen, points(player), ticks / 20,
                     READY.contains(player.getUUID())));

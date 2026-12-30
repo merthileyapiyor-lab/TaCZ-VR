@@ -19,6 +19,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  * TACZ aims stock/bayonet hits with the head rotation. For VR players, turn them to where the gun points for the
  * duration of the hit, like Vivecraft's own aim fix does for vanilla attacks.
  */
+// methods of TaCZ with Minecraft classes in their signature are named both ways: with the real names for the dev client,
+// with the intermediary ones for the game. Nothing remaps another mod's method
 @Mixin(value = ModernKineticGunItem.class, remap = false)
 public abstract class ModernKineticGunItemMixin {
     @Unique
@@ -28,7 +30,8 @@ public abstract class ModernKineticGunItemMixin {
     @Unique
     private static float taczvr$savedYRot;
 
-    @Inject(method = "melee(Lcom/tacz/guns/entity/shooter/ShooterDataHolder;Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/item/ItemStack;)V",
+    @Inject(method = {"melee(Lcom/tacz/guns/entity/shooter/ShooterDataHolder;Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/item/ItemStack;)V",
+            "melee(Lcom/tacz/guns/entity/shooter/ShooterDataHolder;Lnet/minecraft/class_1309;Lnet/minecraft/class_1799;)V"},
             at = @At("HEAD"))
     private void taczvr$aimMelee(ShooterDataHolder dataHolder, LivingEntity user, ItemStack gunItem, CallbackInfo ci) {
         taczvr$aimedPlayer = null;
@@ -46,7 +49,8 @@ public abstract class ModernKineticGunItemMixin {
         player.setYRot(ServerAimStore.yawOf(aim.direction()));
     }
 
-    @Inject(method = "melee(Lcom/tacz/guns/entity/shooter/ShooterDataHolder;Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/item/ItemStack;)V",
+    @Inject(method = {"melee(Lcom/tacz/guns/entity/shooter/ShooterDataHolder;Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/item/ItemStack;)V",
+            "melee(Lcom/tacz/guns/entity/shooter/ShooterDataHolder;Lnet/minecraft/class_1309;Lnet/minecraft/class_1799;)V"},
             at = @At("RETURN"))
     private void taczvr$restoreAim(ShooterDataHolder dataHolder, LivingEntity user, ItemStack gunItem, CallbackInfo ci) {
         if (taczvr$aimedPlayer == user) {

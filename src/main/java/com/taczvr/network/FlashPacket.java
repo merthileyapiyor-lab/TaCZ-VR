@@ -2,9 +2,9 @@ package com.taczvr.network;
 
 import com.taczvr.client.ScreenEffects;
 import net.minecraft.network.FriendlyByteBuf;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.fml.DistExecutor;
-import net.minecraftforge.network.NetworkEvent;
+import net.fabricmc.api.EnvType;
+import com.taczvr.forge.fml.DistExecutor;
+import com.taczvr.forge.network.NetworkEvent;
 
 import java.util.function.Supplier;
 
@@ -22,7 +22,7 @@ public record FlashPacket(float strength) {
 
     public static void handle(FlashPacket msg, Supplier<NetworkEvent.Context> ctxSupplier) {
         NetworkEvent.Context ctx = ctxSupplier.get();
-        ctx.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> ScreenEffects.flash(msg.strength)));
+        ctx.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(EnvType.CLIENT, () -> () -> ScreenEffects.flash(msg.strength)));
         ctx.setPacketHandled(true);
     }
 }

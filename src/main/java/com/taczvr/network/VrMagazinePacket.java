@@ -13,8 +13,7 @@ import com.tacz.guns.util.AttachmentDataUtils;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.common.capabilities.ForgeCapabilities;
-import net.minecraftforge.network.NetworkEvent;
+import com.taczvr.forge.network.NetworkEvent;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.function.Supplier;
@@ -111,7 +110,7 @@ public record VrMagazinePacket(Action action) {
                     } else if (gunItem.useDummyAmmo(gun)) {
                         found = gunItem.findAndExtractDummyAmmo(gun, needed);
                     } else {
-                        found = player.getCapability(ForgeCapabilities.ITEM_HANDLER, null)
+                        found = player.tacz$getItemHandler(null)
                                 .map(cap -> gunItem.findAndExtractInventoryAmmo(cap, gun, needed)).orElse(0);
                     }
                     gunItem.setCurrentAmmoCount(gun, current + found);

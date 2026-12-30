@@ -31,13 +31,13 @@ import net.minecraft.world.BossEvent;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.scores.PlayerTeam;
 import net.minecraft.world.scores.Scoreboard;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.event.entity.living.LivingAttackEvent;
-import net.minecraftforge.event.entity.living.LivingDamageEvent;
-import net.minecraftforge.event.entity.living.LivingDeathEvent;
-import net.minecraftforge.event.entity.player.PlayerEvent;
-import net.minecraftforge.eventbus.api.EventPriority;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
+import com.taczvr.forge.event.TickEvent;
+import com.taczvr.forge.event.entity.living.LivingAttackEvent;
+import com.taczvr.forge.event.entity.living.LivingDamageEvent;
+import com.taczvr.forge.event.entity.living.LivingDeathEvent;
+import cn.sh1rocu.tacz.api.event.PlayerEvent;
+import com.taczvr.forge.eventbus.api.EventPriority;
+import com.taczvr.forge.eventbus.api.SubscribeEvent;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -572,7 +572,7 @@ public final class GameManager {
 
     // everyone crawls them on their own screen too
     private static void sendDowned(ServerPlayer player, boolean downed) {
-        com.taczvr.network.Net.CHANNEL.send(net.minecraftforge.network.PacketDistributor.ALL.noArg(),
+        com.taczvr.network.Net.CHANNEL.send(com.taczvr.forge.network.PacketDistributor.ALL.noArg(),
                 new com.taczvr.network.DownedPacket(player.getId(), downed));
     }
 

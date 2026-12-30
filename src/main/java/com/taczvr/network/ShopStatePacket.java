@@ -2,9 +2,9 @@ package com.taczvr.network;
 
 import com.taczvr.client.ShopScreen;
 import net.minecraft.network.FriendlyByteBuf;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.fml.DistExecutor;
-import net.minecraftforge.network.NetworkEvent;
+import net.fabricmc.api.EnvType;
+import com.taczvr.forge.fml.DistExecutor;
+import com.taczvr.forge.network.NetworkEvent;
 
 import java.util.function.Supplier;
 
@@ -27,7 +27,7 @@ public record ShopStatePacket(boolean open, int points, int seconds, boolean rea
 
     public static void handle(ShopStatePacket msg, Supplier<NetworkEvent.Context> ctxSupplier) {
         NetworkEvent.Context ctx = ctxSupplier.get();
-        ctx.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> ShopScreen.state(msg.open, msg.points, msg.seconds, msg.ready)));
+        ctx.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(EnvType.CLIENT, () -> () -> ShopScreen.state(msg.open, msg.points, msg.seconds, msg.ready)));
         ctx.setPacketHandled(true);
     }
 }

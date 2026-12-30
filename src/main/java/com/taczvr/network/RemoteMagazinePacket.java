@@ -2,9 +2,9 @@ package com.taczvr.network;
 
 import com.taczvr.client.RemoteGunEffects;
 import net.minecraft.network.FriendlyByteBuf;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.fml.DistExecutor;
-import net.minecraftforge.network.NetworkEvent;
+import net.fabricmc.api.EnvType;
+import com.taczvr.forge.fml.DistExecutor;
+import com.taczvr.forge.network.NetworkEvent;
 
 import java.util.function.Supplier;
 
@@ -24,7 +24,7 @@ public record RemoteMagazinePacket(int entityId, boolean out, boolean holding) {
 
     public static void handle(RemoteMagazinePacket msg, Supplier<NetworkEvent.Context> ctxSupplier) {
         NetworkEvent.Context ctx = ctxSupplier.get();
-        ctx.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
+        ctx.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(EnvType.CLIENT,
                 () -> () -> RemoteGunEffects.setMagazine(msg.entityId, msg.out, msg.holding)));
         ctx.setPacketHandled(true);
     }

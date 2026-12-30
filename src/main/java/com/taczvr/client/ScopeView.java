@@ -18,7 +18,7 @@ import com.tacz.guns.api.item.attachment.AttachmentType;
 import com.tacz.guns.api.item.nbt.AttachmentItemDataAccessor;
 import com.tacz.guns.client.model.BedrockAttachmentModel;
 import com.tacz.guns.client.resource.index.ClientAttachmentIndex;
-import com.tacz.guns.compat.oculus.OculusCompat;
+import com.tacz.guns.compat.iris.IrisCompat;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.resources.ResourceLocation;
@@ -198,7 +198,7 @@ public final class ScopeView {
         Matrix4f matrix = new Matrix4f(poseStack.last().pose());
         poseStack.popPose();
 
-        if (OculusCompat.isUsingRenderPack()) {
+        if (IrisCompat.isUsingRenderPack()) {
             // a shader pack swaps our shader for its own and lights the level again afterwards. The scope picture
             // is already a finished, lit picture: lit again it goes dark. Draw it once the pack is done instead
             afterShaders = new Deferred(matrix, new Matrix4f(RenderSystem.getProjectionMatrix()),

@@ -18,11 +18,10 @@ import com.tacz.guns.util.AttachmentDataUtils;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.common.capabilities.ForgeCapabilities;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.event.entity.player.PlayerEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.network.PacketDistributor;
+import com.taczvr.forge.event.TickEvent;
+import cn.sh1rocu.tacz.api.event.PlayerEvent;
+import com.taczvr.forge.eventbus.api.SubscribeEvent;
+import com.taczvr.forge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.HashMap;
@@ -174,7 +173,7 @@ public final class OffhandGunServer {
         int needed = max - current;
         boolean free = player.isCreative() || ServerAssist.infiniteAmmo(player) || data.getReloadData().isInfinite();
         int found = needed <= 0 ? 0 : free ? needed : gunItem.useDummyAmmo(gun) ? gunItem.findAndExtractDummyAmmo(gun, needed)
-                : player.getCapability(ForgeCapabilities.ITEM_HANDLER, null).map(cap -> gunItem.findAndExtractInventoryAmmo(cap, gun, needed)).orElse(0);
+                : player.tacz$getItemHandler(null).map(cap -> gunItem.findAndExtractInventoryAmmo(cap, gun, needed)).orElse(0);
         gunItem.setCurrentAmmoCount(gun, current + found);
         // chamber the first round
         if (data.getBolt() == Bolt.CLOSED_BOLT && !gunItem.hasBulletInBarrel(gun) && gunItem.getCurrentAmmoCount(gun) > 0) {

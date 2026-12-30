@@ -14,11 +14,10 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.client.event.InputEvent;
-import net.minecraftforge.common.capabilities.Capability;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.eventbus.api.EventPriority;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
+import cn.sh1rocu.tacz.api.event.InputEvent;
+import com.taczvr.forge.event.TickEvent;
+import com.taczvr.forge.eventbus.api.EventPriority;
+import com.taczvr.forge.eventbus.api.SubscribeEvent;
 import org.jetbrains.annotations.Nullable;
 
 import java.lang.reflect.Constructor;
@@ -254,7 +253,6 @@ public final class LrMeleeVr {
      */
     private static final class Lr {
         final Class<?> meleeWeapon;
-        final Capability<?> capability;
         final Method preAttack;
         final Method getActionCount;
         final Field delayedActions;
@@ -275,7 +273,6 @@ public final class LrMeleeVr {
             Class<?> actionClass = Class.forName(base + "api.melee.MeleeAction");
             left = Enum.valueOf((Class<Enum>) actionClass, "LEFT");
             right = Enum.valueOf((Class<Enum>) actionClass, "RIGHT");
-            capability = (Capability<?>) Class.forName(base + "capability.CombatPropertiesProvider").getField("CAPABILITY").get(null);
             Class<?> combat = Class.forName(base + "capability.CombatProperties");
             preAttack = combat.getMethod("preAttack", actionClass, Vec3.class, Vec3.class);
             getActionCount = combat.getMethod("getActionCount", actionClass);
@@ -290,9 +287,13 @@ public final class LrMeleeVr {
             send = channel.getClass().getMethod("sendToServer", Object.class);
         }
 
+        /**
+         * The player's combat state is a Forge capability. LesRaisins has no Fabric build for 1.20.1, so this class never
+         * even gets made (its first Class.forName fails) and there's nothing to look up here.
+         */
         @Nullable
         Object combat(Player player) {
-            return player.getCapability(capability).resolve().orElse(null);
+            return null;
         }
 
         List<?> tasks(Object combat) throws IllegalAccessException {

@@ -11,8 +11,8 @@ import com.tacz.guns.api.item.IAttachment;
 import com.tacz.guns.api.item.IGun;
 import com.tacz.guns.api.item.attachment.AttachmentType;
 import com.tacz.guns.client.model.GunModelConstant;
-import com.tacz.guns.network.NetworkHandler;
 import com.tacz.guns.network.message.ClientMessageRefitGun;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.client.player.LocalPlayer;
@@ -121,7 +121,7 @@ public final class AttachmentModule implements GripModule {
             return;
         }
         setHover(player, guide.point(), true);
-        NetworkHandler.CHANNEL.sendToServer(new ClientMessageRefitGun(OFFHAND_SLOT, player.getInventory().selected, guide.type()));
+        ClientPlayNetworking.send(new ClientMessageRefitGun(OFFHAND_SLOT, player.getInventory().selected, guide.type()));
         player.playSound(SoundEvents.ARMOR_EQUIP_IRON, 0.6F, 1.4F);
         if (TaczVRConfig.CLIENT.haptics.get()) {
             VrClient.haptic(VrHand.OFF_HAND, 0.06F, 0.8F);

@@ -2,7 +2,6 @@ package com.taczvr.compat;
 
 import com.taczvr.TaczVR;
 import com.taczvr.server.RadioState;
-import de.maxhenkel.voicechat.api.ForgeVoicechatPlugin;
 import de.maxhenkel.voicechat.api.VoicechatConnection;
 import de.maxhenkel.voicechat.api.VoicechatPlugin;
 import de.maxhenkel.voicechat.api.VoicechatServerApi;
@@ -24,11 +23,10 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Simple Voice Chat plugin for the radio. Only loaded by Simple Voice Chat, so nothing else in the mod may reference
+ * Simple Voice Chat plugin for the radio, its "voicechat" entry point in fabric.mod.json. Only loaded by Simple Voice Chat, so nothing else in the mod may reference
  * this class: while you talk into a radio, your voice also goes, radio-filtered, to everyone RadioState says hears
  * you, wherever they are.
  */
-@ForgeVoicechatPlugin
 public final class RadioVoice implements VoicechatPlugin {
     private static final String CATEGORY = "taczvr_radio";
 

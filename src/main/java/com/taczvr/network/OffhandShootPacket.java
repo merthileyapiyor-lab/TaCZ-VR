@@ -4,7 +4,7 @@ import com.taczvr.server.OffhandGunServer;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.network.NetworkEvent;
+import com.taczvr.forge.network.NetworkEvent;
 
 import java.util.function.Supplier;
 

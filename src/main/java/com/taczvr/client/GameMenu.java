@@ -14,8 +14,8 @@ import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.server.IntegratedServer;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
-import net.minecraftforge.client.event.ScreenEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
+import com.taczvr.forge.client.event.ScreenEvent;
+import com.taczvr.forge.eventbus.api.SubscribeEvent;
 
 /**
  * The game menu in the pause screen, for ops and whoever hosts the world: start a round (first to fall loses, last

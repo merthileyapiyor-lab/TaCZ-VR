@@ -2,22 +2,16 @@ package com.taczvr.network;
 
 import com.taczvr.TaczVR;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraftforge.network.NetworkDirection;
-import net.minecraftforge.network.NetworkRegistry;
-import net.minecraftforge.network.simple.SimpleChannel;
+import com.taczvr.forge.network.NetworkDirection;
+import com.taczvr.forge.network.simple.SimpleChannel;
 
 import java.util.Optional;
 
 public final class Net {
     private static final String PROTOCOL = "13";
 
-    // acceptMissingOr lets vanilla/unmodded peers join, the aim fix then simply falls back to the Vivecraft pose
-    public static final SimpleChannel CHANNEL = NetworkRegistry.ChannelBuilder
-            .named(new ResourceLocation(TaczVR.MOD_ID, "main"))
-            .networkProtocolVersion(() -> PROTOCOL)
-            .clientAcceptedVersions(NetworkRegistry.acceptMissingOr(PROTOCOL))
-            .serverAcceptedVersions(NetworkRegistry.acceptMissingOr(PROTOCOL))
-            .simpleChannel();
+    // vanilla/unmodded peers can join, the aim fix then simply falls back to the Vivecraft pose
+    public static final SimpleChannel CHANNEL = new SimpleChannel(new ResourceLocation(TaczVR.MOD_ID, "main"), PROTOCOL);
 
     private Net() {
     }
@@ -73,5 +67,6 @@ public final class Net {
                 ViewDistancePacket::handle, Optional.of(NetworkDirection.PLAY_TO_SERVER));
         CHANNEL.registerMessage(24, BackDrawPacket.class, BackDrawPacket::encode, BackDrawPacket::decode,
                 BackDrawPacket::handle, Optional.of(NetworkDirection.PLAY_TO_SERVER));
+        CHANNEL.open();
     }
 }

@@ -3,11 +3,14 @@ package com.taczvr.mixin.client;
 import com.taczvr.TaczVRConfig;
 import com.taczvr.client.VrClient;
 import com.tacz.guns.client.event.RenderCrosshairEvent;
-import net.minecraftforge.client.event.RenderGuiOverlayEvent;
+import com.mojang.blaze3d.platform.Window;
+import net.minecraft.client.gui.GuiGraphics;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+
+import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * TACZ draws its crosshair in the middle of the HUD. In VR the HUD floats somewhere in front of you, so that
@@ -17,7 +20,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class RenderCrosshairEventMixin {
 
     @Inject(method = "onRenderOverlay", at = @At("HEAD"), cancellable = true)
-    private static void taczvr$noHudCrosshair(RenderGuiOverlayEvent.Pre event, CallbackInfo ci) {
+    private static void taczvr$noHudCrosshair(GuiGraphics graphics, Window window, float partialTick, AtomicBoolean cancelled, CallbackInfo ci) {
         if (TaczVRConfig.CLIENT.hideTaczCrosshair.get() && VrClient.isVRActive()) {
             ci.cancel();
         }

@@ -1,8 +1,4 @@
 {
-  "loader": "forge:separate_transforms",
-  "gui_light": "front",
-  "base": {"parent": "taczvr:item/radio_3d"},
-  "perspectives": {
-    "gui": {"parent": "minecraft:item/generated", "textures": {"layer0": "taczvr:item/radio"}}
-  }
+  "parent": "taczvr:item/radio_3d",
+  "gui_light": "front"
 }

@@ -8,9 +8,9 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.common.ToolActions;
-import net.minecraftforge.event.entity.living.LivingAttackEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
+import com.taczvr.forge.common.ToolActions;
+import com.taczvr.forge.event.entity.living.LivingAttackEvent;
+import com.taczvr.forge.eventbus.api.SubscribeEvent;
 import org.jetbrains.annotations.Nullable;
 import com.taczvr.vr.VrPart;
 import com.taczvr.vr.VrPose;
@@ -60,10 +60,10 @@ public final class ShieldBlock {
 
     @Nullable
     private static InteractionHand shieldHand(ServerPlayer player) {
-        if (player.getOffhandItem().canPerformAction(ToolActions.SHIELD_BLOCK)) {
+        if (ToolActions.SHIELD_BLOCK.test(player.getOffhandItem())) {
             return InteractionHand.OFF_HAND;
         }
-        return player.getMainHandItem().canPerformAction(ToolActions.SHIELD_BLOCK) ? InteractionHand.MAIN_HAND : null;
+        return ToolActions.SHIELD_BLOCK.test(player.getMainHandItem()) ? InteractionHand.MAIN_HAND : null;
     }
 
     public static int blockedCount() {

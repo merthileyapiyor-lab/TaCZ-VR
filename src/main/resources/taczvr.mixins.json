@@ -11,7 +11,10 @@
     "common.ModernKineticGunItemMixin",
     "common.PlayerPoseMixin",
     "common.SensingMixin",
-    "common.ServerGamePacketListenerAccessor"
+    "common.ServerGamePacketListenerAccessor",
+    "fabric.LivingEntityEventsMixin",
+    "fabric.PlayerEventsMixin",
+    "fabric.ServerPlayerEventsMixin"
   ],
   "client": [
     "client.AimKeyMixin",
@@ -37,7 +40,11 @@
     "client.VRPlayerModelAccessor",
     "client.VRPlayerModelMixin",
     "client.VRPlayerModelWithArmsMixin",
-    "client.VRRendererMixin"
+    "client.VRRendererMixin",
+    "fabric.EntityRendererMixin",
+    "fabric.GameRendererStageMixin",
+    "fabric.HumanoidArmorLayerMixin",
+    "fabric.ItemRendererMixin"
   ],
   "injectors": {
     "defaultRequire": 1
