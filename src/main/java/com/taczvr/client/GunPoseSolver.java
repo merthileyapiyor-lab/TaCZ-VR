@@ -126,7 +126,7 @@ public final class GunPoseSolver {
                 || IGun.getIGunOrNull(off) != null) {
             return false;
         }
-        return player != Minecraft.getInstance().player || !MagazineHandler.isHoldingMagazine() && !MagazineHandler.isRocking();
+        return player != Minecraft.getInstance().player || !MagazineHandler.isHoldingMagazine() && !MagazineHandler.isHoldingRounds() && !MagazineHandler.isRocking();
     }
 
     /**

@@ -106,6 +106,8 @@ public final class VrGunController {
         if (inGame) {
             AttachmentModule.tickAutoMount(player, gun, vrPose);
         }
+        // every tick, so a gun that was just taken out isn't mistaken for a switch once rounds are in the hand
+        MagazineHandler.track(player, stack);
         boolean manualMagazine = MagazineHandler.appliesTo(stack);
         // loose rounds in the hand go into any gun, and touching the magazine with them isn't a tap reload
         if (manualMagazine || MagazineHandler.isHoldingRounds()) {
@@ -119,8 +121,8 @@ public final class VrGunController {
     }
 
     /**
-     * Guns can't be "used", so Vivecraft's use button (A on Quest) is free to reload with: TACZ's normal animated
-     * reload, which also refills a magazine that was taken out by hand.
+     * Guns can't be "used", so Vivecraft's use button (A on Quest) is free to reload with. Reloading by hand it's the
+     * magazine release, otherwise TACZ's normal animated reload.
      */
     private static void updateButtonReload(Minecraft mc, LocalPlayer player, IClientPlayerGunOperator operator, boolean inGame) {
         if (!TaczVRConfig.CLIENT.buttonReload.get()) {
@@ -135,6 +137,10 @@ public final class VrGunController {
         pressed |= down && !useWasDown;
         useWasDown = down;
         if (!pressed || !inGame) {
+            return;
+        }
+        if (MagazineHandler.byHandOnly(player, player.getMainHandItem())) {
+            MagazineHandler.release(player, player.getMainHandItem(), lastPose);
             return;
         }
         // a gun in the other hand reloads along with this one
@@ -251,7 +257,15 @@ public final class VrGunController {
         boolean reloading = IGunOperator.fromLivingEntity(player).getSynReloadState().getStateType().isReloading();
 
         VrPart offHand = vrPose.getOffHand();
-        if (cfg.magazineTapReload.get() && gun.magazine != null && offHand != null && !gun.twoHanded) {
+        // by itself once it's empty
+        if (cfg.autoReload.get() && !cfg.manualMagazine.get() && !reloading && reloadCooldown == 0 && MagazineHandler.isEmpty(stack)
+                && MagazineHandler.hasAmmo(player, stack)) {
+            operator.reload();
+            reloadCooldown = 20;
+            return;
+        }
+        // reloading by hand, touching the gun with an empty hand does nothing
+        if (cfg.magazineTapReload.get() && !cfg.manualMagazine.get() && gun.magazine != null && offHand != null && !gun.twoHanded) {
             Vec3 off = offHand.getPos();
             double dist = gun.magazine.distance(off.x, off.y, off.z);
             magTapTicks = dist < cfg.magazineTapRadius.get() ? magTapTicks + 1 : 0;
