@@ -93,5 +93,12 @@
   "taczvr.game.fell.watch": "sona kadar izliyor",
   "taczvr.game.over": "Oyun bitti!",
   "taczvr.game.over.wave": "Ulaştığınız dalga: %s",
-  "taczvr.magazine.tilt": "Şarjörün altını öne eğ, sonra geriye yatırarak oturt"
+  "taczvr.magazine.tilt": "Şarjörün altını öne eğ, sonra geriye yatırarak oturt",
+  "taczvr.reload.title": "Silahı elle mi doldurmak istersin, otomatik mi?",
+  "taczvr.reload.hand": "Elle",
+  "taczvr.reload.hand.about": "Şarjörü düşür (A), cebinden yenisini al, silaha tak",
+  "taczvr.reload.auto": "Otomatik",
+  "taczvr.reload.auto.about": "Silah boşalınca kendi kendine dolar",
+  "taczvr.reload.later": "Sonra /taczvr reload ile değiştirebilirsin",
+  "taczvr.magazine.old": "Önce eski şarjörü çıkar (A düşürür)"
 }

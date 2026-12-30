@@ -16,7 +16,7 @@ import java.util.Locale;
 /**
  * Client commands to tune how the gun sits in the hand without leaving VR:
  * /taczvr scale 0.3, /taczvr grip 0 -0.01 0.03, /taczvr pitch 10, /taczvr aimline, /taczvr hands, /taczvr info,
- * /taczvr reset. /taczvr config lists and changes every client setting, /taczvr server the server's ({@link ConfigCommands}).
+ * /taczvr reset, /taczvr reload (by hand or automatic). /taczvr config lists and changes every client setting, /taczvr server the server's ({@link ConfigCommands}).
  */
 public final class TaczVRCommands {
     private TaczVRCommands() {
@@ -68,6 +68,11 @@ public final class TaczVRCommands {
                             cfg.handsOnGun.save();
                             cfg.hideHandsWithGun.save();
                             return info(ctx);
+                        }))
+                .then(Commands.literal("reload")
+                        .executes(ctx -> {
+                            ReloadQuestion.askAgain();
+                            return 1;
                         }))
                 .then(Commands.literal("reset")
                         .executes(ctx -> {

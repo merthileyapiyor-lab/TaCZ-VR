@@ -450,6 +450,11 @@ public final class SelfTest {
             finish();
             return;
         }
+        if ("pocket".equals(System.getProperty("taczvr.selftest.only"))) {
+            pocketReload();
+            finish();
+            return;
+        }
         if ("rounds".equals(System.getProperty("taczvr.selftest.only"))) {
             handRounds();
             configCommands();
@@ -485,6 +490,7 @@ public final class SelfTest {
         meleeThrust();
         manualMagazine();
         handRounds();
+        pocketReload();
         configCommands();
         attachmentsAndScope();
         handoff();
@@ -1734,6 +1740,9 @@ public final class SelfTest {
      */
     private static void remotePlayer() {
         run(mc -> {
+            // the real mouse can have turned the view since the start, the others stand to the north
+            mc.player.setYRot(180.0F);
+            mc.player.setXRot(0.0F);
             VrClient.testPose = null;
             VrCommon.testForceVr = false;
             mc.options.fov().set(70);
@@ -3571,7 +3580,10 @@ public final class SelfTest {
      * A (Vivecraft's use key) reloads with TACZ's normal animated reload.
      */
     private static void buttonReload() {
-        run(mc -> server(sp -> setGun(sp, 5, true)));
+        run(mc -> {
+            TaczVRConfig.CLIENT.manualMagazine.set(false);
+            server(sp -> setGun(sp, 5, true));
+        });
         await("reload: client sees 5 rounds", 40, mc -> clientAmmo(mc) == 5, () -> "");
         run(mc -> {
             inventoryBefore = serverGun().inventoryAmmo;
@@ -3594,6 +3606,7 @@ public final class SelfTest {
         });
         await("reload: animation finished", 80, mc -> !clientReloading(mc), () -> "");
         sleep(5);
+        run(mc -> TaczVRConfig.CLIENT.manualMagazine.set(true));
     }
 
     /**
@@ -3911,7 +3924,10 @@ public final class SelfTest {
      */
     private static void handRounds() {
         int handful = com.taczvr.network.VrMagazinePacket.handful(30);
-        run(mc -> server(sp -> setGun(sp, 10, true)));
+        run(mc -> {
+            TaczVRConfig.CLIENT.manualMagazine.set(false);
+            server(sp -> setGun(sp, 10, true));
+        });
         await("rounds: gun at 10", 40, mc -> clientAmmo(mc) == 10, () -> "");
         run(mc -> {
             restPose();
@@ -3944,9 +3960,204 @@ public final class SelfTest {
         sleep(2);
         run(mc -> {
             check("rounds: none for a full gun", !MAGAZINE.isActive(mc.player, InteractionHand.OFF_HAND, rigOff), "");
+            TaczVRConfig.CLIENT.manualMagazine.set(true);
             restPose();
         });
         sleep(5);
+    }
+
+    private static ItemStack pocketGun(String id, int ammo) {
+        return GunItemBuilder.create().setId(new ResourceLocation("tacz", id)).setAmmoCount(ammo).setAmmoInBarrel(false).build();
+    }
+
+    /**
+     * The pocket: a new magazine goes in without taking the old one out first, revolvers and tube guns take rounds. And
+     * the question that picks between this and automatic reloading.
+     */
+    private static void pocketReload() {
+        run(mc -> {
+            StringBuilder wrong = new StringBuilder();
+            for (String id : new String[]{"ak47", "m4a1", "glock_17", "deagle", "aa12", "hk_mp5a5", "scar_h", "uzi"}) {
+                wrong.append(MagazineHandler.hasMagazine(pocketGun(id, 0)) ? "" : " " + id);
+            }
+            for (String id : new String[]{"rhino357", "taurus500", "m870", "m1014", "spas_12", "kar98", "db_long", "rpg7"}) {
+                wrong.append(MagazineHandler.hasMagazine(pocketGun(id, 0)) ? " not " + id : "");
+            }
+            check("pocket: magazine guns told apart from revolvers, tube and bolt guns", wrong.isEmpty(), wrong.toString());
+            restPose();
+            Vec3 head = eye();
+            Vec3 right = MagazineHandler.pocket(VrClient.testPose, 1.0F);
+            testLeftHanded = true;
+            Vec3 left = MagazineHandler.pocket(VrClient.testPose, 1.0F);
+            testLeftHanded = false;
+            check("pocket: on the left for a right-handed player, on the right for a left-handed one",
+                    right.x < head.x - 0.15 && left.x > head.x + 0.15 && MagazineHandler.isAtBelt(VrClient.testPose, right, 1.0F),
+                    right + " " + left + " head " + head);
+            server(sp -> setGun(sp, 30, true));
+        });
+        await("pocket: gun full", 40, mc -> clientAmmo(mc) == 30, () -> "");
+        run(mc -> framesBefore = MagazineHandler.pocketsDrawn);
+        sleep(5);
+        run(mc -> {
+            check("pocket: empty while the gun is full", MagazineHandler.pocketsDrawn == framesBefore, "");
+            server(sp -> setGun(sp, 7, true));
+        });
+        await("pocket: gun at 7", 40, mc -> clientAmmo(mc) == 7, () -> "");
+        run(mc -> framesBefore = MagazineHandler.pocketsDrawn);
+        sleep(5);
+        run(mc -> {
+            check("pocket: a magazine waits in it once rounds are gone", MagazineHandler.pocketsDrawn > framesBefore, "");
+            inventoryBefore = serverGun().inventoryAmmo;
+            setOff(MagazineHandler.pocket(VrClient.testPose, 1.0F));
+        });
+        sleep(2);
+        run(mc -> {
+            check("pocket: grip takes the magazine, the old one still in", MAGAZINE.isActive(mc.player, InteractionHand.OFF_HAND, rigOff)
+                    && MAGAZINE.onPress(mc.player, InteractionHand.OFF_HAND) && MagazineHandler.isHoldingMagazine()
+                    && !MagazineHandler.isMagazineOut() && !MagazineHandler.isHoldingRounds(), "");
+            setOff(GunPoseSolver.boneWorld(VrGunController.lastPose(), GunModelConstant.MAG_NORMAL_NODE));
+            tiltOff(30);
+        });
+        sleep(12);
+        run(mc -> {
+            check("by hand: no new magazine while the old one is in", !MagazineHandler.isMagazineOut() && !MagazineHandler.isRocking()
+                    && MagazineHandler.isHoldingMagazine() && serverGun().ammo == 7, serverGun().toString());
+            vrPress(mc.options.keyUse);
+        });
+        run(mc -> mc.options.keyUse.setDown(false));
+        await("by hand: A drops the old one, the new one stays in the hand", 10, mc -> MagazineHandler.isMagazineOut()
+                && MagazineHandler.isHoldingMagazine() && !clientReloading(mc), () -> "");
+        await("by hand: then it hooks in", 10, mc -> MagazineHandler.isRocking(), () -> "");
+        run(mc -> tiltOff(5));
+        await("pocket: seated", 10, mc -> !MagazineHandler.isMagazineOut() && !MagazineHandler.isHoldingMagazine(), () -> "");
+        run(mc -> {
+            MAGAZINE.onRelease(mc.player, InteractionHand.OFF_HAND);
+            restPose();
+        });
+        await("pocket: full from the inventory, no round lost", 20, mc -> serverGun().ammo == 30
+                && serverGun().inventoryAmmo == inventoryBefore - 23, () -> serverGun() + " before=" + inventoryBefore);
+        run(mc -> check("pocket: the chambered round stayed", serverGun().barrel, ""));
+
+        // a gun whose magazine goes straight in
+        run(mc -> give(InteractionHand.MAIN_HAND, pocketGun("m4a1", 0)));
+        await("pocket: M4 in hand", 40, mc -> VrGunController.lastPose() != null && clientAmmo(mc) == 0
+                && MagazineHandler.appliesTo(mc.player.getMainHandItem()), () -> "");
+        run(mc -> server(sp -> {
+            ResourceLocation ammo = TimelessAPI.getCommonGunIndex(new ResourceLocation("tacz:m4a1")).map(CommonGunIndex::getGunData)
+                    .map(data -> data.getAmmoId()).orElseThrow();
+            sp.getInventory().setItem(5, AmmoItemBuilder.create().setId(ammo).setCount(40).build());
+            sp.inventoryMenu.broadcastChanges();
+            return null;
+        }));
+        sleep(10);
+        run(mc -> vrPress(mc.options.keyUse));
+        run(mc -> mc.options.keyUse.setDown(false));
+        await("by hand: A drops the M4's empty magazine", 10, mc -> MagazineHandler.isMagazineOut(), () -> "");
+        run(mc -> setOff(MagazineHandler.pocket(VrClient.testPose, 1.0F)));
+        sleep(2);
+        run(mc -> {
+            check("pocket: M4 magazine in the hand", MAGAZINE.isActive(mc.player, InteractionHand.OFF_HAND, rigOff)
+                    && MAGAZINE.onPress(mc.player, InteractionHand.OFF_HAND) && MagazineHandler.isHoldingMagazine(), "");
+            setOff(GunPoseSolver.boneWorld(VrGunController.lastPose(), GunModelConstant.MAG_NORMAL_NODE));
+        });
+        await("pocket: M4 loaded with its own ammo", 20, mc -> serverGun().ammo == 30, () -> serverGun().toString());
+        run(mc -> {
+            MAGAZINE.onRelease(mc.player, InteractionHand.OFF_HAND);
+            check("pocket: M4 wants the charging handle, its chamber was empty", MagazineHandler.needsRack(), "");
+            restPose();
+            server(sp -> {
+                check("pocket: the M4's ammo came out of the inventory", sp.getInventory().getItem(5).getCount() == 10,
+                        sp.getInventory().getItem(5).toString());
+                return null;
+            });
+            // A doesn't reload an empty gun either
+            vrPress(mc.options.keyUse);
+        });
+        run(mc -> mc.options.keyUse.setDown(false));
+        await("by hand: A only drops the M4's magazine", 10, mc -> MagazineHandler.isMagazineOut(), () -> "");
+        sleep(10);
+        run(mc -> {
+            check("by hand: no automatic reload after it", !clientReloading(mc) && serverGun().ammo == 0, serverGun().toString());
+            // a revolver takes rounds, one by one
+            give(InteractionHand.MAIN_HAND, pocketGun("rhino357", 0));
+            server(sp -> {
+                ResourceLocation ammo = TimelessAPI.getCommonGunIndex(new ResourceLocation("tacz:rhino357")).map(CommonGunIndex::getGunData)
+                        .map(data -> data.getAmmoId()).orElseThrow();
+                sp.getInventory().setItem(5, AmmoItemBuilder.create().setId(ammo).setCount(12).build());
+                sp.inventoryMenu.broadcastChanges();
+                return null;
+            });
+        });
+        await("pocket: revolver in hand", 40, mc -> VrGunController.lastPose() != null && clientAmmo(mc) == 0
+                && MagazineHandler.takesRounds(mc.player.getMainHandItem()), () -> "");
+        sleep(10);
+        run(mc -> setOff(MagazineHandler.pocket(VrClient.testPose, 1.0F)));
+        sleep(2);
+        run(mc -> {
+            check("pocket: rounds for the revolver", MAGAZINE.isActive(mc.player, InteractionHand.OFF_HAND, rigOff)
+                    && MAGAZINE.onPress(mc.player, InteractionHand.OFF_HAND) && MagazineHandler.isHoldingRounds()
+                    && !MagazineHandler.isHoldingMagazine(), "");
+            setOff(MagazineHandler.loadingPoint(VrGunController.lastPose()));
+        });
+        await("pocket: one round in the revolver", 20, mc -> serverGun().ammo == 1, () -> serverGun() + " hand " + rigOff
+                + " loads at " + MagazineHandler.loadingPoint(VrGunController.lastPose()) + " two-handed " + VrGunController.lastPose().twoHanded
+                + " holding " + MagazineHandler.isHoldingRounds() + " scale " + VrGunController.lastPose().scale);
+        run(mc -> {
+            vrPress(mc.options.keyUse);
+        });
+        run(mc -> mc.options.keyUse.setDown(false));
+        sleep(5);
+        run(mc -> {
+            check("by hand: A does nothing to a revolver", !clientReloading(mc) && serverGun().ammo + (serverGun().barrel ? 1 : 0) == 1, serverGun().toString());
+            MAGAZINE.onRelease(mc.player, InteractionHand.OFF_HAND);
+            restPose();
+            // the question: automatic
+            TaczVRConfig.CLIENT.reloadAsked.set(false);
+            ReloadQuestion.testAllowed = true;
+        });
+        await("reload question: asked in VR when it wasn't answered yet", 20, mc -> mc.screen instanceof ReloadQuestion, () -> "");
+        sleep(5);
+        run(mc -> {
+            screenshot(mc, "taczvr_reload_question.png");
+            check("reload question: escape doesn't skip it", !mc.screen.shouldCloseOnEsc(), "");
+            ReloadQuestion.testAllowed = false;
+            ((ReloadQuestion) mc.screen).choose(false);
+        });
+        sleep(3);
+        run(mc -> {
+            grabMouse(mc);
+            check("reload question: automatic is remembered", mc.screen == null && TaczVRConfig.CLIENT.reloadAsked.get()
+                    && TaczVRConfig.CLIENT.autoReload.get() && !TaczVRConfig.CLIENT.manualMagazine.get() && !TaczVRConfig.CLIENT.handRounds.get(), "");
+            setOff(MagazineHandler.pocket(VrClient.testPose, 1.0F));
+        });
+        sleep(2);
+        run(mc -> {
+            check("automatic: the pocket gives nothing", !MAGAZINE.isActive(mc.player, InteractionHand.OFF_HAND, rigOff), "");
+            restPose();
+            give(InteractionHand.MAIN_HAND, GunItemBuilder.create().setId(AK).setAmmoCount(0).setAmmoInBarrel(false).build());
+        });
+        await("automatic: an empty gun reloads by itself", 200, mc -> serverGun().ammo >= 29, () -> serverGun().toString());
+        run(mc -> mc.player.connection.sendCommand("taczvr reload"));
+        await("reload question: /taczvr reload asks again", 20, mc -> mc.screen instanceof ReloadQuestion, () -> "");
+        run(mc -> ((ReloadQuestion) mc.screen).choose(true));
+        sleep(3);
+        run(mc -> {
+            grabMouse(mc);
+            check("reload question: by hand is remembered", mc.screen == null && TaczVRConfig.CLIENT.manualMagazine.get()
+                    && TaczVRConfig.CLIENT.handRounds.get() && !TaczVRConfig.CLIENT.autoReload.get(), "");
+            server(sp -> {
+                // as the tests after this one expect it
+                sp.getInventory().setItem(5, ItemStack.EMPTY);
+                ResourceLocation ammo = TimelessAPI.getCommonGunIndex(AK).map(CommonGunIndex::getGunData)
+                        .map(data -> data.getAmmoId()).orElseThrow();
+                for (int slot = 1; slot <= 3; slot++) {
+                    sp.getInventory().setItem(slot, AmmoItemBuilder.create().setId(ammo).setCount(30).build());
+                }
+                return setGun(sp, 30, true);
+            });
+        });
+        await("pocket: AK full again", 40, mc -> clientAmmo(mc) == 30, () -> "");
+        sleep(20);
     }
 
     /**

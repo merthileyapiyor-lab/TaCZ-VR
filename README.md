@@ -2,7 +2,7 @@
 
 Hold [TaCZ](https://modrinth.com/mod/timeless-and-classics-zero) guns in [Vivecraft](https://modrinth.com/mod/vivecraft) VR: real 3D guns in your hands, aim down the barrel, two-handed grip, hand reloads and working scopes.
 
-Minecraft **1.20.1**, **Forge**. A **1.19.2** version is on the [`1.19.2` branch](https://github.com/merthileyapiyor-lab/TaCZ-VR/tree/1.19.2), its jar is in the same releases. [Türkçe açıklama: OKUBENI.md](OKUBENI.md)
+Minecraft **1.20.1**, **Forge**. Also for **1.21.1 NeoForge** ([`neoforge-1.21.1` branch](https://github.com/merthileyapiyor-lab/TaCZ-VR/tree/neoforge-1.21.1)), **1.20.1 Fabric** ([`fabric-1.20.1`](https://github.com/merthileyapiyor-lab/TaCZ-VR/tree/fabric-1.20.1)) and **1.19.2 Forge** ([`1.19.2`](https://github.com/merthileyapiyor-lab/TaCZ-VR/tree/1.19.2)); all jars are in the same releases. [Türkçe açıklama: OKUBENI.md](OKUBENI.md)
 
 ## Install
 
@@ -24,8 +24,8 @@ On a server the mod goes **on the server too**, because bullet direction, magazi
 | Shoot | Right trigger |
 | Aim | Bring the sights or the scope to your eye |
 | Reload | **A** (TaCZ's normal animated reload, works on every gun) |
-| Drop the magazine | Empty left hand to the gun's magazine, **grip** (the rounds go back to your inventory) |
-| Take a new magazine | Left hand to your hip, hold **grip** |
+| Drop the magazine | **A**, or empty left hand to the gun's magazine, **grip** (the rounds go back to your inventory) |
+| Take a new magazine | Left hand to the pocket on your hip, hold **grip** |
 | Insert the magazine | Touch it to the magazine well, it clicks in |
 | Chamber a round | Grab the slide/charging handle with **grip**, pull back, let go |
 | Two-handed grip | Left hand to the handguard |
@@ -46,7 +46,8 @@ On a server the mod goes **on the server too**, because bullet direction, magazi
 - **Which part fits which gun:** in VR, a small label above your hand shows whether the part you're holding fits the gun in your hand, and which guns in your inventory it fits (`attachmentHints`).
 - **AK magazines rock in:** guns of the AK family (`ak47`, `ak74m`, `rpk`, `svd`, gun packs' AKs too) take their magazine like the real thing. Bring it to the well with its bottom tilted forward so it hooks in, then rock it back until it clicks. To take it out, grip it and rock it forward. `/taczvr config tiltMagazines` lists the guns; `none` makes every magazine go straight in.
 - **Two knives in your hand?** If a player body or resource pack already draws LesRaisins / DeltaForce items in your VR hand, `/taczvr config lrItemsInHand off` hides ours.
-- **Rounds by hand, for every gun:** with the magazine in, take rounds from your belt with the off-hand (hold grip) and touch the gun with them: each touch loads a handful, one round at a time for revolvers, shotguns and other small guns. Works on guns with no magazine to pull too. The reload button still works; `handRounds = false` turns it off.
+- **By hand or automatic?** The first time you start in VR the mod asks how you want to reload; `/taczvr reload` asks again. **By hand** is all by hand: the reload button (A) only drops the magazine, the new one comes out of the pocket on your belt (on the side of the hand that doesn't hold the gun, you can see it there while your gun needs it and your inventory has the ammo), you put it in and rack the gun if its chamber is empty. **Automatic** reloads by itself when the gun is empty.
+- **Rounds by hand:** guns with no magazine to change (revolvers, tube shotguns, bolt actions) take loose rounds from the same pocket: hold grip and touch the gun, one round or a handful per touch. `handRounds = false` turns it off.
 - **Gun on your back:** with no gun in your gun hand, reach over your shoulder with it and press grip: the gun you held last comes into your hand with a buzz, selected in the hotbar or swapped in from the rest of the inventory. The gun hand is your main hand (the left one when left-handed). Vivecraft's backpack switch for that hand waits meanwhile; `backDraw = false` turns it off.
 - **Dual pistols:** a gun in each hand; the left one fires with the left trigger and **A** reloads both (`dualWield`).
 - **Left-handed players:** with Main Hand: Left, the flat-screen first-person gun is mirrored, others see the gun in your left hand, and in VR the arms swap (`leftHandedGuns`).

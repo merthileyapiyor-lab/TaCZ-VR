@@ -6,11 +6,13 @@ import com.taczvr.TaczVRConfig;
 import com.taczvr.network.MagazineStatePacket;
 import com.taczvr.network.Net;
 import com.taczvr.network.VrMagazinePacket;
+import com.tacz.guns.api.TimelessAPI;
 import com.tacz.guns.api.item.IGun;
 import com.tacz.guns.api.item.gun.AbstractGunItem;
 import com.tacz.guns.client.model.BedrockGunModel;
 import com.tacz.guns.client.model.GunModelConstant;
 import com.tacz.guns.client.model.bedrock.BedrockPart;
+import com.tacz.guns.client.resource.GunDisplayInstance;
 import com.tacz.guns.resource.pojo.data.gun.Bolt;
 import com.tacz.guns.resource.pojo.data.gun.GunData;
 import net.minecraft.client.Minecraft;
@@ -85,7 +87,54 @@ public final class MagazineHandler {
      * True if the gun is reloaded by hand: manual mode is on and the gun has a detachable magazine.
      */
     public static boolean appliesTo(ItemStack gun) {
-        return TaczVRConfig.CLIENT.manualMagazine.get() && VrMagazinePacket.magazineGunData(gun) != null && serverHasMod();
+        return TaczVRConfig.CLIENT.manualMagazine.get() && VrMagazinePacket.magazineGunData(gun) != null && hasMagazine(gun)
+                && serverHasMod();
+    }
+
+    /**
+     * Whether the gun's model has a magazine to change. TACZ calls every gun's feed a magazine; revolvers have no such
+     * part, and guns loaded round by round (tube shotguns, bolt actions) play a looping reload animation.
+     */
+    static boolean hasMagazine(ItemStack gun) {
+        GunDisplayInstance display = TimelessAPI.getGunDisplay(gun).orElse(null);
+        if (display == null || display.getGunModel() == null || magazinePart(display.getGunModel()) == null) {
+            return false;
+        }
+        var stateMachine = display.getAnimationStateMachine();
+        return stateMachine == null || stateMachine.getAnimationController() == null
+                || !stateMachine.getAnimationController().containPrototype("reload_loop");
+    }
+
+    /**
+     * No round left, neither in the magazine nor in the chamber.
+     */
+    static boolean isEmpty(ItemStack gun) {
+        return gun.getItem() instanceof AbstractGunItem g && g.getCurrentAmmoCount(gun) <= 0 && !g.hasBulletInBarrel(gun);
+    }
+
+    static boolean hasAmmo(LocalPlayer player, ItemStack gun) {
+        return player.isCreative() || gun.getItem() instanceof AbstractGunItem gunItem && gunItem.canReload(player, gun);
+    }
+
+    private static boolean isFull(ItemStack gun, GunData data) {
+        return !(gun.getItem() instanceof AbstractGunItem g)
+                || g.getCurrentAmmoCount(gun) >= com.tacz.guns.util.AttachmentDataUtils.getAmmoCountWithAttachment(gun, data);
+    }
+
+    /**
+     * True if the empty off-hand can take a magazine for this gun from the pocket, even before the old one is out.
+     */
+    public static boolean canGrabMagazine(LocalPlayer player, ItemStack gun) {
+        GunData data = VrMagazinePacket.magazineGunData(gun);
+        return data != null && appliesTo(gun) && (magazineOut || !isFull(gun, data)) && player.getOffhandItem().isEmpty()
+                && hasAmmo(player, gun);
+    }
+
+    /**
+     * True if the empty off-hand can take loose rounds for this gun from the pocket.
+     */
+    public static boolean canGrabRounds(LocalPlayer player, ItemStack gun) {
+        return takesRounds(gun) && player.getOffhandItem().isEmpty() && hasAmmo(player, gun);
     }
 
     public static boolean isMagazineOut() {
@@ -218,13 +267,13 @@ public final class MagazineHandler {
     }
 
     /**
-     * True if the gun takes loose rounds by hand right now: the option is on, the gun holds its own ammo and isn't full.
+     * True if the gun takes loose rounds by hand right now: the option is on, it has no magazine that's changed by hand,
+     * holds its own ammo and isn't full.
      */
     public static boolean takesRounds(ItemStack gun) {
         GunData data = VrMagazinePacket.roundsGunData(gun);
-        return TaczVRConfig.CLIENT.handRounds.get() && data != null && serverHasMod() && !magazineOut
-                && gun.getItem() instanceof AbstractGunItem g
-                && g.getCurrentAmmoCount(gun) < com.tacz.guns.util.AttachmentDataUtils.getAmmoCountWithAttachment(gun, data);
+        return TaczVRConfig.CLIENT.handRounds.get() && data != null && serverHasMod() && !magazineOut && !appliesTo(gun)
+                && !isFull(gun, data);
     }
 
     public static void grabRounds(LocalPlayer player) {
@@ -357,6 +406,27 @@ public final class MagazineHandler {
     }
 
     /**
+     * True if this gun is only reloaded by hand right now, so the reload button must not do it. A gun in each hand leaves
+     * no hand free for that.
+     */
+    public static boolean byHandOnly(LocalPlayer player, ItemStack gun) {
+        return TaczVRConfig.CLIENT.manualMagazine.get() && IGun.getIGunOrNull(player.getOffhandItem()) == null
+                && (appliesTo(gun) || TaczVRConfig.CLIENT.handRounds.get() && serverHasMod() && VrMagazinePacket.roundsGunData(gun) != null);
+    }
+
+    /**
+     * The magazine release (the reload button): the magazine drops out. A new one already in the other hand stays there.
+     */
+    static void release(LocalPlayer player, ItemStack gun, @Nullable GunPoseSolver.Pose pose) {
+        if (magazineOut || !appliesTo(gun)) {
+            return;
+        }
+        boolean holding = holdingMagazine;
+        eject(player, pose);
+        holdingMagazine = holding;
+    }
+
+    /**
      * Off-hand grabbed a magazine from the belt.
      */
     public static void grab(LocalPlayer player) {
@@ -391,6 +461,14 @@ public final class MagazineHandler {
         Vec3 hand = off.getPos();
         double distance = well.distance(hand.x, hand.y, hand.z);
         double reach = INSERT_REACH * pose.scale / 0.3;
+        if (!magazineOut) {
+            // the old one has to come out first
+            straightTicks = distance < reach ? straightTicks + 1 : 0;
+            if (straightTicks == HINT_TICKS) {
+                player.displayClientMessage(Component.translatable("taczvr.magazine.old"), true);
+            }
+            return;
+        }
         if (tilts(gun) ? rockIn(player, off, pose, distance, reach) : distance < reach) {
             Net.CHANNEL.sendToServer(new VrMagazinePacket(VrMagazinePacket.Action.INSERT));
             magazineOut = false;
@@ -453,7 +531,61 @@ public final class MagazineHandler {
         return below > 0.4 * worldScale && below < 1.1 * worldScale && horizontal < 0.45 * worldScale;
     }
 
+    /**
+     * The pocket: on the hip on the side of the hand that doesn't hold the gun, so it follows left- or right-handed play.
+     */
+    static Vec3 pocket(VrPose vrPose, float worldScale) {
+        VrPart head = vrPose.getHead();
+        if (head == null) {
+            return null;
+        }
+        Vector3f right = headRight(head);
+        double side = vrPose.isLeftHanded() ? 0.2 : -0.2;
+        // forward is right turned by 90 degrees
+        return head.getPos().add((right.x * side + right.z * 0.1) * worldScale, -0.68 * worldScale,
+                (right.z * side - right.x * 0.1) * worldScale);
+    }
+
+    /**
+     * Level, and steady while looking down at the belt, unlike the direction you look in.
+     */
+    private static Vector3f headRight(VrPart head) {
+        Vector3f right = new Quaternionf(head.getRotation()).transform(new Vector3f(1.0F, 0.0F, 0.0F));
+        right.y = 0.0F;
+        return right.lengthSquared() < 1.0E-4F ? new Vector3f(1.0F, 0.0F, 0.0F) : right.normalize();
+    }
+
     // --- rendering ---
+
+    /**
+     * What waits in the pocket for the gun in hand: its magazine, or its ammo if it's loaded round by round. Only while
+     * the gun needs it and the inventory has it.
+     */
+    static void drawPocket(Minecraft mc, LocalPlayer player, ItemStack gun, GunPoseSolver.Pose pose, VrPose vrPose,
+                           PoseStack poseStack, Vec3 cam) {
+        if (!TaczVRConfig.CLIENT.showPocket.get() || holdingMagazine || holdingRounds || isRocking()) {
+            return;
+        }
+        boolean magazine = canGrabMagazine(player, gun);
+        if (!magazine && !canGrabRounds(player, gun)) {
+            return;
+        }
+        Vec3 at = pocket(vrPose, VrClient.localWorldScale());
+        if (at == null) {
+            return;
+        }
+        Vector3f right = headRight(vrPose.getHead());
+        Quaternionf rotation = new Quaternionf().rotationY((float) Math.atan2(-right.z, right.x));
+        if (magazine) {
+            drawMagazine(mc, pose, poseStack, cam, at, rotation, pose.scale);
+        } else {
+            drawRounds(mc, gun, poseStack, cam, at, rotation);
+        }
+        pocketsDrawn++;
+    }
+
+    // for the self-test
+    static int pocketsDrawn = 0;
 
     /**
      * The gun's ammo item in the off-hand, while loose rounds are held.

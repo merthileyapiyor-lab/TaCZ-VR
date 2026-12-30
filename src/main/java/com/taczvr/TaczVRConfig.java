@@ -46,6 +46,9 @@ public final class TaczVRConfig {
         public final ForgeConfigSpec.BooleanValue buttonReload;
         public final ForgeConfigSpec.BooleanValue manualMagazine;
         public final ForgeConfigSpec.BooleanValue handRounds;
+        public final ForgeConfigSpec.BooleanValue autoReload;
+        public final ForgeConfigSpec.BooleanValue reloadAsked;
+        public final ForgeConfigSpec.BooleanValue showPocket;
         public final ForgeConfigSpec.ConfigValue<List<? extends String>> tiltMagazines;
         public final ForgeConfigSpec.BooleanValue meleeThrust;
         public final ForgeConfigSpec.DoubleValue meleeThrustSpeed;
@@ -121,16 +124,24 @@ public final class TaczVRConfig {
             b.pop();
 
             b.push("controls");
-            buttonReload = b.comment("Reload with the 'use' button (A on Quest controllers) while holding a gun. Guns can't be 'used' anyway.")
+            buttonReload = b.comment("Reload with the 'use' button (A on Quest controllers) while holding a gun. Guns can't be 'used' anyway.",
+                            "While guns are reloaded by hand (manualMagazine) it only drops the magazine.")
                     .define("buttonReload", true);
             manualMagazine = b.comment("Guns with a detachable magazine are reloaded by hand: the reload button drops the magazine,",
-                            "grab a new one from your belt with the off-hand (grip), push it into the magazine well,",
+                            "grab a new one from the pocket on your belt with the off-hand (grip), push it into the magazine well",
+                            "(the old one has to come out first: the reload button, or grip it with the off-hand and pull),",
                             "then pull back the charging handle / slide if the chamber is empty. Off = TACZ's normal reload.")
                     .define("manualMagazine", true);
-            handRounds = b.comment("Load any gun by hand, a handful of rounds at a time: with the magazine in, grab rounds from your belt",
+            handRounds = b.comment("Load guns that have no magazine to change by hand, a handful of rounds at a time: grab rounds from your belt",
                             "with the off-hand (hold grip) and touch the gun with them, once per handful. One round each for",
-                            "revolvers, shotguns and other small guns. The reload button still works.")
+                            "revolvers, shotguns and other small guns. With manualMagazine off every gun can be loaded this way.")
                     .define("handRounds", true);
+            autoReload = b.comment("Reload by itself as soon as the gun is empty. For reloading without your hands, so only while manualMagazine is off.")
+                    .define("autoReload", false);
+            reloadAsked = b.comment("Whether the \"reload by hand or automatically?\" question was answered. /taczvr reload asks it again.")
+                    .define("reloadAsked", false);
+            showPocket = b.comment("Show the magazine or rounds waiting in the pocket on your belt, on the side of the hand that doesn't hold the gun.")
+                    .define("showPocket", true);
             tiltMagazines = b.comment("Guns whose magazine rocks in and out like a real AK's: bring it in with its bottom tilted forward,",
                             "then rock it back until it clicks; to take it out, grip it and rock it forward. A word matches that",
                             "part of a gun id (ak: ak47, zenit_ak104), one with a _ the whole id. Empty = every magazine goes straight in.")

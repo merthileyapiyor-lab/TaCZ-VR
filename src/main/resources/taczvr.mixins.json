@@ -27,6 +27,7 @@
     "client.ItemInHandRendererMixin",
     "client.MinecraftGlowMixin",
     "client.MuzzleFlashRenderAccessor",
+    "client.ReloadKeyMixin",
     "client.RenderCrosshairEventMixin",
     "client.SwingTrackerMixin",
     "client.TeleportTrackerMixin",

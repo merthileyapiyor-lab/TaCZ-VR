@@ -93,5 +93,12 @@
   "taczvr.game.fell.watch": "watching until the end",
   "taczvr.game.over": "Game over!",
   "taczvr.game.over.wave": "You reached wave %s",
-  "taczvr.magazine.tilt": "Tilt the magazine forward, then rock it back in"
+  "taczvr.magazine.tilt": "Tilt the magazine forward, then rock it back in",
+  "taczvr.reload.title": "Do you want to reload by hand or automatically?",
+  "taczvr.reload.hand": "By hand",
+  "taczvr.reload.hand.about": "Drop the magazine (A), take a new one from your pocket, put it in",
+  "taczvr.reload.auto": "Automatic",
+  "taczvr.reload.auto.about": "The gun reloads by itself when it is empty",
+  "taczvr.reload.later": "Change it later with /taczvr reload",
+  "taczvr.magazine.old": "Take the old magazine out first (A drops it)"
 }

@@ -6,7 +6,6 @@ import com.taczvr.client.GunPoseSolver;
 import com.taczvr.client.MagazineHandler;
 import com.taczvr.client.VrClient;
 import com.taczvr.client.VrGunController;
-import com.tacz.guns.api.item.gun.AbstractGunItem;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.InteractionHand;
@@ -74,9 +73,9 @@ public final class MagazineModule implements GripModule {
         if (pose == null || vrPose == null || pose.twoHanded) {
             return false;
         }
-        // loose rounds from the belt, for any gun with its magazine in
-        if (!MagazineHandler.isHoldingRounds() && player.getOffhandItem().isEmpty() && MagazineHandler.takesRounds(gun)
-                && MagazineHandler.isAtBelt(vrPose, handPosition, VrClient.localWorldScale()) && hasAmmo(player, gun)) {
+        // loose rounds from the belt, for guns without a magazine to change
+        if (!MagazineHandler.isHoldingRounds() && MagazineHandler.canGrabRounds(player, gun)
+                && MagazineHandler.isAtBelt(vrPose, handPosition, VrClient.localWorldScale())) {
             this.action = Action.ROUNDS;
             return true;
         }
@@ -95,16 +94,12 @@ public final class MagazineModule implements GripModule {
             this.action = Action.PULL;
             return true;
         }
-        if (MagazineHandler.isMagazineOut() && !MagazineHandler.isHoldingMagazine() && player.getOffhandItem().isEmpty()
-                && MagazineHandler.isAtBelt(vrPose, handPosition, VrClient.localWorldScale()) && hasAmmo(player, gun)) {
+        if (!MagazineHandler.isHoldingMagazine() && MagazineHandler.canGrabMagazine(player, gun)
+                && MagazineHandler.isAtBelt(vrPose, handPosition, VrClient.localWorldScale())) {
             this.action = Action.GRAB;
             return true;
         }
         return false;
-    }
-
-    private static boolean hasAmmo(LocalPlayer player, ItemStack gun) {
-        return player.isCreative() || gun.getItem() instanceof AbstractGunItem gunItem && gunItem.canReload(player, gun);
     }
 
     @Override

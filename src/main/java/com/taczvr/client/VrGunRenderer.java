@@ -275,6 +275,9 @@ public final class VrGunRenderer {
             }
         }
         MagazineHandler.drawDropped(mc, pose, poseStack, cam);
+        if (mc.player != null && (pass == null || pass.isFirstPerson())) {
+            MagazineHandler.drawPocket(mc, mc.player, stack, pose, vrPose, poseStack, cam);
+        }
         Vector3d hover = AttachmentModule.hoverPoint();
         if (hover != null) {
             drawMarker(mc, poseStack, cam, hover, AttachmentModule.hoverIsMount());
